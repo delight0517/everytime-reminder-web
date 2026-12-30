@@ -4,17 +4,23 @@
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;font-family:system-ui,sans-serif;background:#0f172a;color:#fff}
 body{display:flex;flex-direction:column;height:100dvh}.bar{display:flex;align-items:center;gap:8px;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));border-bottom:1px solid #334155;flex-wrap:wrap}
-.brand{font-weight:800;margin-right:8px}.bar button,.bar a{font:inherit;font-size:14px;border:1px solid #475569;background:transparent;color:#e2e8f0;padding:8px 12px;border-radius:20px;text-decoration:none;cursor:pointer}.bar button[aria-selected=true]{background:#2563eb;border-color:#2563eb;color:white}.bar a{margin-left:auto}iframe{width:100%;border:0;flex:1;min-height:0;background:#f3f5fa}iframe[hidden]{display:none}
+#itinerary{max-height:40vh;overflow:auto}.brand{font-weight:800;margin-right:8px}.bar button,.bar a{font:inherit;font-size:14px;border:1px solid #475569;background:transparent;color:#e2e8f0;padding:8px 12px;border-radius:20px;text-decoration:none;cursor:pointer}.bar button[aria-selected=true]{background:#2563eb;border-color:#2563eb;color:white}.bar a{margin-left:auto}iframe{width:100%;border:0;flex:1;min-height:0;background:#f3f5fa}iframe[hidden]{display:none}
 </style></head><body>
 <nav class="bar" aria-label="앱 메뉴"><span class="brand">챙겨줘</span>
 <button id="pack" aria-selected="true">준비물</button><button id="calendar" aria-selected="false">수업 캘린더</button>
 <a href="./bluecloud.html" style="margin-left:auto">☁ 블루클라우드</a>
 <a href="./connect.html" style="margin-left:0" target="_blank" rel="noopener">GPT 연결</a></nav>
+<div id="cloudStatus" style="font-size:12px;color:#cbd5e1;padding:4px 14px" role="status">임시 계정 연결 중…</div>
+<div id="itinerary"></div>
 <iframe id="packing" title="준비물 체크리스트" src="./chaengyeojwo.html"></iframe>
 <iframe id="classes" title="수업 캘린더" data-src="./calendar.html" hidden></iframe>
 <script>
 const pack=document.querySelector('#pack'), cal=document.querySelector('#calendar'), packing=document.querySelector('#packing'), classes=document.querySelector('#classes');
 function select(which){const p=which==='pack';pack.setAttribute('aria-selected',String(p));cal.setAttribute('aria-selected',String(!p));packing.hidden=!p;classes.hidden=p;if(!p&&!classes.src)classes.src=classes.dataset.src;history.replaceState(null,'',p?'#pack':'#calendar');}
 pack.onclick=()=>select('pack');cal.onclick=()=>select('calendar');select(location.hash==='#calendar'?'calendar':'pack');
+window.addEventListener('bluecloud-status',e=>document.querySelector('#cloudStatus').textContent=e.detail);
+window.addEventListener('bluecloud-restored',()=>packing.contentWindow.postMessage({type:'packing-reload'},location.origin));
+window.addEventListener('bluecloud-initialize-packing',()=>packing.contentWindow.postMessage({type:'packing-initialize'},location.origin));
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
-</script></body></html>
+</script><script src="./guest.js"></script><script src="./itinerary.js"></script>
+</body></html>

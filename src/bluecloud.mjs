@@ -9,7 +9,27 @@ const bcCookie=(name,value,age)=>name+'='+value+'; Path=/; HttpOnly; Secure; Sam
 const bcReadCookie=(req,name)=>{const pair=(req.headers.get('cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(name+'='));return pair?pair.slice(name.length+1):''};
 const bcRedirect=(to,cookies=[])=>{const h=new Headers({location:to,'cache-control':'no-store'});for(const c of cookies)h.append('set-cookie',c);return new Response(null,{status:302,headers:h})};
 const bcNow=()=>Math.floor(Date.now()/1000);
-async function bcUser(req,db){const token=bcReadCookie(req,'__Host-bluecloud');if(!token)return null;return await db.prepare('SELECT u.id,u.email FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?').bind(await bcHash(token),bcNow()).first()}
+const BC_GUEST_TTL=30*86400;
+async function bcUser(req,db){
+ const token=bcReadCookie(req,'__Host-bluecloud');if(!token)return null;
+ const user=await db.prepare("SELECT u.id,u.email,u.kind,u.last_seen FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? AND (u.kind<>'guest' OR u.last_seen>?)").bind(await bcHash(token),bcNow(),bcNow()-BC_GUEST_TTL).first();
+ if(user?.kind==='guest'&&user.last_seen<bcNow()-3600)await db.prepare("UPDATE users SET last_seen=? WHERE id=? AND kind='guest'").bind(bcNow(),user.id).run();
+ return user;
+}
+async function bcPruneGuests(db){
+ const cutoff=bcNow()-BC_GUEST_TTL;
+ const expired="SELECT id FROM users WHERE kind='guest' AND last_seen<=? ORDER BY id LIMIT 50";
+ const sqls=[
+  'DELETE FROM push_deliveries WHERE reminder_id IN (SELECT id FROM reminders WHERE user_id IN ('+expired+'))',
+  'DELETE FROM reminders WHERE user_id IN ('+expired+')',
+  'DELETE FROM push_subscriptions WHERE user_id IN ('+expired+')',
+  'DELETE FROM cloud_states WHERE user_id IN ('+expired+')',
+  'DELETE FROM sessions WHERE user_id IN ('+expired+')',
+  'DELETE FROM users WHERE id IN ('+expired+')'
+ ];
+ if(db.batch)await db.batch(sqls.map(sql=>db.prepare(sql).bind(cutoff)));
+ else for(const sql of sqls)await db.prepare(sql).bind(cutoff).run();
+}
 function bcSameOrigin(req){return req.headers.get('origin')===new URL(req.url).origin}
 async function bcBody(req){if(Number(req.headers.get('content-length')||0)>250000)throw Error('Request too large');const s=await req.text();if(s.length>250000)throw Error('Request too large');return JSON.parse(s)}
 function bcValidEndpoint(s){try{const u=new URL(s);return u.protocol==='https:'&&!u.username&&!u.password&&(!u.port||u.port==='443')&&(['fcm.googleapis.com','updates.push.services.mozilla.com','web.push.apple.com'].includes(u.hostname)||u.hostname.endsWith('.push.apple.com')||u.hostname.endsWith('.notify.windows.com'))}catch{return false}}
@@ -37,6 +57,7 @@ async function bcPush(sub,payload,env){
 }
 async function bcDispatch(env){
  if(!env.DB||!env.VAPID_PRIVATE_JWK||!env.VAPID_PUBLIC_KEY||!env.PUBLIC_ORIGIN)throw Error('Push not configured');
+ await bcPruneGuests(env.DB);
  const now=bcNow(),lease=now+120;
  const lock=await env.DB.prepare('INSERT INTO dispatch_control(id,next_at) VALUES(1,?) ON CONFLICT(id) DO UPDATE SET next_at=excluded.next_at WHERE dispatch_control.next_at<=? RETURNING id').bind(now+60,now).first();
  if(!lock)return {processed:0,sent:0,failed:0};
@@ -64,6 +85,15 @@ async function bcRoute(req,env){
  if(!p.startsWith('/auth/google/')&&!p.startsWith('/api/bluecloud/'))return null;
  if(!env?.DB)return bcJson({error:'BlueCloud database unavailable'},503);
  const db=env.DB,now=bcNow();
+ if(p==='/api/bluecloud/guest'&&req.method==='POST'){
+  if(!bcSameOrigin(req))return bcJson({error:'Origin rejected'},403);
+  const existing=await bcUser(req,db);if(existing)return bcJson({user:existing});
+  await bcPruneGuests(db);
+  const id=crypto.randomUUID(),token=bcRandom();
+  await db.prepare("INSERT INTO users(id,google_sub,email,created_at,kind,last_seen) VALUES(?,?, '',?,'guest',?)").bind(id,'guest:'+id,now,now).run();
+  await db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').bind(await bcHash(token),id,now+365*86400).run();
+  return bcJson({user:{id,email:'',kind:'guest'}},201,{'set-cookie':bcCookie('__Host-bluecloud',token,365*86400)});
+ }
  if(p==='/auth/google/start'&&req.method==='GET'){
   if(!env.GOOGLE_CLIENT_ID||!env.GOOGLE_CLIENT_SECRET||!env.PUBLIC_ORIGIN)return bcRedirect('/bluecloud.html?error=google_setup');
   const state=bcRandom(),verifier=bcRandom();
@@ -83,7 +113,13 @@ async function bcRoute(req,env){
    const info=await fetch('https://openidconnect.googleapis.com/v1/userinfo',{headers:{Authorization:'Bearer '+t.access_token}});
    if(!info.ok)throw Error();const u=await info.json();
    if(!u.sub||!u.email||u.email_verified!==true)throw Error();
-   await db.prepare('INSERT INTO users(id,google_sub,email,created_at) VALUES(?,?,?,?) ON CONFLICT(google_sub) DO UPDATE SET email=excluded.email').bind(crypto.randomUUID(),u.sub,u.email,now).run();
+   const guest=await bcUser(req,db);
+   const known=await db.prepare('SELECT id FROM users WHERE google_sub=?').bind(u.sub).first();
+   if(guest?.kind==='guest'&&!known){
+    await db.prepare("UPDATE users SET google_sub=?,email=?,kind='google',last_seen=? WHERE id=? AND kind='guest'").bind(u.sub,u.email,now,guest.id).run();
+   }else{
+    await db.prepare('INSERT INTO users(id,google_sub,email,created_at) VALUES(?,?,?,?) ON CONFLICT(google_sub) DO UPDATE SET email=excluded.email').bind(crypto.randomUUID(),u.sub,u.email,now).run();
+   }
    const user=await db.prepare('SELECT id FROM users WHERE google_sub=?').bind(u.sub).first();
    const session=bcRandom();await db.prepare('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)').bind(await bcHash(session),user.id,now+2592000).run();
    return bcRedirect('/bluecloud.html',[bcCookie('__Host-bluecloud',session,2592000),bcCookie('__Host-bluecloud-oauth','',0)]);

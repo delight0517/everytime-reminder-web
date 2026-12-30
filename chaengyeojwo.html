@@ -714,7 +714,8 @@
 
         <form id="addScheduleForm" style="display:none; margin-bottom:12px; padding:12px; background:#f8fafc; border-radius:12px; border:1px solid var(--line);">
           <div class="grid-2" style="margin-bottom:8px;">
-            <input type="text" class="input" id="schTime" placeholder="시간 (예: 14:00)" />
+            <input type="date" class="input" id="schDate" aria-label="일정 날짜" />
+            <input type="time" class="input" id="schTime" aria-label="일정 시간" />
             <input type="text" class="input" id="schTitle" placeholder="일정명 (예: 미쓰시마 마트)" required />
           </div>
           <input type="text" class="input" id="schItems" placeholder="준비물 쉼표 구분 (예: 장바구니, 현금 엔화, 보냉백)" style="margin-bottom:8px;" />
@@ -995,6 +996,8 @@
     try {
       state.lastDate = todayStr();
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      window.dispatchEvent(new Event('packing-state-saved'));
+      if(window.parent!==window)window.parent.postMessage({type:'packing-state-saved'},location.origin);
     } catch (e) {
       // ignore storage errors
     }
@@ -1006,6 +1009,14 @@
     el.classList.add('show');
     clearTimeout(showToast._timer);
     showToast._timer = setTimeout(() => el.classList.remove('show'), 2300);
+  }
+
+  function suggestedScheduleDate(text) {
+    const exact=String(text).match(/\b(\d{4}-\d{2}-\d{2})\b/);
+    if(exact)return exact[1];
+    if(!/\d{1,2}:\d{2}|\d{1,2}\s*시/.test(text))return '';
+    const d=new Date();if(/모레/.test(text))d.setDate(d.getDate()+2);else if(/내일/.test(text))d.setDate(d.getDate()+1);
+    return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
   }
 
   function uid(prefix) {
@@ -1252,7 +1263,7 @@
       return '<div class="schedule-card">' +
         '<div class="schedule-top">' +
           '<div style="display:flex; align-items:center; gap:7px; min-width:0; flex:1;">' +
-            '<span class="schedule-time">' + escapeHtml(sch.time || '종일') + '</span>' +
+            '<span class="schedule-time">' + escapeHtml((sch.date ? sch.date + ' · ' : '') + (sch.time || '종일')) + '</span>' +
             '<strong style="font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + escapeHtml(sch.title) + '</strong>' +
           '</div>' +
           '<div style="display:flex; gap:5px; align-items:center;">' +
@@ -1624,6 +1635,7 @@
         if (sc && sc.title) {
           state.schedules.unshift({
             id: uid('s'),
+            date: typeof sc.date === 'string' ? sc.date : '',
             time: sc.time || '오늘',
             title: String(sc.title),
             items: Array.isArray(sc.items) ? sc.items.map(String) : []
@@ -1789,6 +1801,7 @@
       });
       state.schedules.unshift({
         id: schId,
+        date: suggestedScheduleDate(document.getElementById('aiPromptInput').value),
         time: lastAiSuggestions._timeHint || state.settings.departTime || '08:30',
         title: promptTitle,
         items: selected.map(s => s.name)
@@ -1815,7 +1828,7 @@
     if (!title) return;
     const itemNames = rawItems ? rawItems.split(',').map(s => s.trim()).filter(Boolean) : [];
     const schId = uid('s');
-    state.schedules.unshift({ id: schId, time, title, items: itemNames });
+    state.schedules.unshift({ id: schId, date: document.getElementById('schDate').value || '', time, title, items: itemNames });
     itemNames.forEach(name => {
       if (!state.items.some(i => i.name === name)) {
         state.items.unshift({ id: uid('sc'), name, category: 'schedule', priority: 'normal', checked: false, note: title, scheduleId: schId });
@@ -1951,10 +1964,20 @@
     showToast('기본 여행 체크리스트로 복구했어요.');
   });
 
+  // Refresh after a timeline check or cloud restore in the parent window.
+  function reloadPacking(){state=loadState();renderAll()}
+  window.addEventListener('storage',e=>{if(e.key===STORAGE_KEY)reloadPacking()});
+  window.addEventListener('bluecloud-restored',reloadPacking);
+  window.addEventListener('message',e=>{if(e.origin!==location.origin)return;if(e.data?.type==='packing-reload')reloadPacking();if(e.data?.type==='packing-initialize'&&!localStorage.getItem(STORAGE_KEY))saveState()});
   // Initial render
   renderAll();
+  if(location.hash==='#schedule')switchTab('schedule');
+  window.addEventListener('bluecloud-initialize-packing',()=>{if(!localStorage.getItem(STORAGE_KEY))saveState()});
+  window.addEventListener('bluecloud-status',e=>showToast(e.detail));
 })();
 </script>
+<script src="./guest.js"></script>
+<script src="./itinerary.js"></script>
 </body>
 </html>
 

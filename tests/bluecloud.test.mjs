@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {createECDH,hkdfSync,createDecipheriv} from 'node:crypto';
 import worker from '../dist/server/index.js';
 class DB {
- constructor(){this.db=new DatabaseSync(':memory:');for(const sql of readFileSync(new URL('../drizzle/0000_bluecloud.sql',import.meta.url),'utf8').split('--> statement-breakpoint'))this.db.exec(sql)}
+ constructor(){this.db=new DatabaseSync(':memory:');for(const file of ['0000_bluecloud.sql','0001_guest_accounts.sql'])for(const sql of readFileSync(new URL('../drizzle/'+file,import.meta.url),'utf8').split('--> statement-breakpoint'))this.db.exec(sql)}
  prepare(sql){return {bind:(...args)=>({first:async()=>this.db.prepare(sql).get(...args)||null,all:async()=>({results:this.db.prepare(sql).all(...args)}),run:async()=>({meta:{changes:Number(this.db.prepare(sql).run(...args).changes)}})})}}
 }
 const origin='https://example.test',db=new DB();
@@ -40,4 +40,19 @@ test('Google sign-in, isolated state, CSRF, encrypted push and dispatch',async()
   assert.equal((await req('/api/bluecloud/logout','POST',{},a)).status,200);
   assert.equal((await req('/api/bluecloud/state','GET',undefined,a)).status,401);
  }finally{globalThis.fetch=original}
+});
+test('guest accounts are isolated, reusable, and expire after inactivity',async()=>{
+ const a=await req('/api/bluecloud/guest','POST',{}),b=await req('/api/bluecloud/guest','POST',{});
+ assert.equal(a.status,201);assert.equal(b.status,201);
+ const au=(await a.json()).user,bu=(await b.json()).user;assert.notEqual(au.id,bu.id);assert.equal(au.kind,'guest');
+ const ac=a.headers.get('set-cookie').split(';')[0],bc=b.headers.get('set-cookie').split(';')[0];
+ assert.equal((await (await req('/api/bluecloud/guest','POST',{},ac)).json()).user.id,au.id);
+ assert.equal((await req('/api/bluecloud/guest','POST',{},undefined,'https://evil.test')).status,403);
+ assert.equal((await req('/api/bluecloud/state','PUT',{state:{items:[{name:'여권'}]},version:0},ac)).status,200);
+ assert.equal((await (await req('/api/bluecloud/state','GET',undefined,bc)).json()).state,null);
+ db.db.prepare('UPDATE users SET last_seen=? WHERE id=?').run(Math.floor(Date.now()/1000)-31*86400,au.id);
+ assert.equal((await req('/api/bluecloud/me','GET',undefined,ac)).status,401);
+ await req('/api/bluecloud/guest','POST',{});
+ assert.equal(db.db.prepare('SELECT id FROM users WHERE id=?').get(au.id),undefined);
+ assert.equal(db.db.prepare('SELECT user_id FROM cloud_states WHERE user_id=?').get(au.id),undefined);
 });

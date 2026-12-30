@@ -16,3 +16,7 @@ await mkdir(new URL('dist/server/',root),{recursive:true});await writeFile(new U
 console.log('Built worker with',Object.keys(assets).length,'assets and',rules.length,'packing rules');
 
 await cp(new URL('drizzle/',root),new URL('dist/drizzle/',root),{recursive:true});
+
+await mkdir(new URL('dist/.openai/',root),{recursive:true});
+await cp(new URL('.openai/hosting.json',root),new URL('dist/.openai/hosting.json',root));
+await cp(new URL('drizzle/',root),new URL('dist/.openai/drizzle/',root),{recursive:true});
