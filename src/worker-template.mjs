@@ -5,10 +5,10 @@ const string = {type:'string',maxLength:1000};
 const itemSchema = {type:'object',properties:{id:string,name:string,priority:{type:'string',enum:['must','normal']},checked:{type:'boolean'},note:string},required:['name'],additionalProperties:true};
 const items = {type:'array',items:itemSchema,maxItems:200};
 const tools = [
- {name:'generate_packing_list',description:'일정 문장으로 준비물 추천을 생성합니다. 결과를 웹앱에 JSON으로 가져올 수 있습니다. 서버에는 저장하지 않습니다.',inputSchema:{type:'object',properties:{schedule_text:string,target_time:string},required:['schedule_text'],additionalProperties:false},annotations:{readOnlyHint:true,openWorldHint:false}},
- {name:'get_departure_checklist',description:'사용자가 제공한 체크리스트에서 필수 또는 미완료 항목을 조회합니다.',inputSchema:{type:'object',properties:{items,filter:{type:'string',enum:['todo','must','all']}},required:['items'],additionalProperties:false},annotations:{readOnlyHint:true,openWorldHint:false}},
- {name:'mark_items_packed',description:'제공된 목록에서 지정 항목을 완료 처리한 새 JSON을 반환합니다. 웹앱에는 자동 저장하지 않습니다.',inputSchema:{type:'object',properties:{items,ids:{type:'array',items:string,maxItems:200},mark_all:{type:'boolean'}},required:['items'],additionalProperties:false},annotations:{readOnlyHint:true,openWorldHint:false}},
- {name:'export_reminders_markdown',description:'제공된 체크리스트를 미리알림에 복사하기 쉬운 Markdown으로 변환합니다.',inputSchema:{type:'object',properties:{items,title:string},required:['items'],additionalProperties:false},annotations:{readOnlyHint:true,openWorldHint:false}}
+ {name:'generate_packing_list',description:'일정 문장으로 준비물 추천을 생성합니다. 결과를 웹앱에 JSON으로 가져올 수 있습니다. 서버에는 저장하지 않습니다.',inputSchema:{type:'object',properties:{schedule_text:string,target_time:string},required:['schedule_text'],additionalProperties:false},annotations:{readOnlyHint:true,openWorldHint:false,destructiveHint:false}},
+ {name:'get_departure_checklist',description:'사용자가 제공한 체크리스트에서 필수 또는 미완료 항목을 조회합니다.',inputSchema:{type:'object',properties:{items,filter:{type:'string',enum:['todo','must','all']}},required:['items'],additionalProperties:false},annotations:{readOnlyHint:true,openWorldHint:false,destructiveHint:false}},
+ {name:'mark_items_packed',description:'제공된 목록에서 지정 항목을 완료 처리한 새 JSON을 반환합니다. 웹앱에는 자동 저장하지 않습니다.',inputSchema:{type:'object',properties:{items,ids:{type:'array',items:string,maxItems:200},mark_all:{type:'boolean'}},required:['items'],additionalProperties:false},annotations:{readOnlyHint:true,openWorldHint:false,destructiveHint:false}},
+ {name:'export_reminders_markdown',description:'제공된 체크리스트를 미리알림에 복사하기 쉬운 Markdown으로 변환합니다.',inputSchema:{type:'object',properties:{items,title:string},required:['items'],additionalProperties:false},annotations:{readOnlyHint:true,openWorldHint:false,destructiveHint:false}}
 ];
 function validItems(a){return Array.isArray(a)&&a.length<=200&&a.every(i=>i&&typeof i.name==='string'&&i.name.length<=1000&&(i.id===undefined||typeof i.id==='string')&&(i.note===undefined||typeof i.note==='string'))}
 function timeHint(t,fallback){const m=t.match(/(?:^|\D)([01]?\d|2[0-3]):([0-5]\d)(?:\D|$)/);if(m)return m[1].padStart(2,'0')+':'+m[2];const h=t.match(/(\d{1,2})\s*시/);if(h){let n=+h[1];if(n>=1&&n<=6&&/오후|저녁|점심/.test(t))n+=12;if(n<24)return String(n).padStart(2,'0')+':00'}return fallback}
@@ -41,7 +41,7 @@ case 'tools/list':return rpc(b.id,{tools});
 case 'tools/call':try{const name=b.params?.name;if(!tools.some(t=>t.name===name))return err(b.id,-32602,'Unknown tool');const value=runTool(name,b.params?.arguments||{});return rpc(b.id,{content:[{type:'text',text:JSON.stringify(value,null,2)}],structuredContent:value});}catch(e){return rpc(b.id,{isError:true,content:[{type:'text',text:e.message}]})}
 default:return err(b.id,-32601,'Method not found');
 }}
-export default {async fetch(req){const url=new URL(req.url);if(url.pathname==='/mcp')return mcp(req);
+export default {async fetch(req){const url=new URL(req.url);if(url.pathname==='/mcp'||url.pathname==='/api/mcp')return mcp(req);
 if(req.method!=='GET'&&req.method!=='HEAD')return new Response('Method not allowed',{status:405});
 const key=url.pathname==='/'?'index.html':url.pathname.slice(1);const asset=ASSETS[key];if(!asset)return new Response('Not found',{status:404});
 const bytes=Uint8Array.from(atob(asset.data),c=>c.charCodeAt(0));

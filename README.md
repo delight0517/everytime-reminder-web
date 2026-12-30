@@ -16,7 +16,7 @@ npm start
 
 ## GPT 연결
 
-배포 주소의 `/mcp`가 Streamable HTTP JSON-RPC 엔드포인트입니다. 웹앱 상단 GPT 연결에서 주소를 복사할 수 있습니다. ChatGPT의 사용자 지정 앱 연결을 지원하는 계정에서 해당 주소로 연결합니다. 일반 사용자용 디렉터리 등록에는 별도의 제출 및 심사가 필요합니다.
+배포 주소의 `/api/mcp`가 Streamable HTTP JSON-RPC 엔드포인트입니다. 웹앱 상단 GPT 연결에서 주소를 복사할 수 있습니다. ChatGPT의 사용자 지정 앱 연결을 지원하는 계정에서 해당 주소로 연결합니다. 일반 사용자용 디렉터리 등록에는 별도의 제출 및 심사가 필요합니다.
 
 제공 도구는 generate_packing_list, get_departure_checklist, mark_items_packed, export_reminders_markdown입니다. 목록 조회와 완료 처리는 호출에 포함된 데이터만 사용합니다. 결과의 items JSON은 웹앱 MCP 탭에서 가져올 수 있습니다. 웹앱의 로컬 저장소와 GPT 사이에는 자동 동기화가 없습니다.
 
@@ -27,3 +27,5 @@ npm start
 ## 배포
 
 scripts/build.mjs가 HTML과 공개 자산을 포함하는 dist/server/index.js를 생성합니다. Worker의 기본 export는 fetch 핸들러입니다. Sites 배포 시 .openai/hosting.json에 프로젝트 ID와 mcp 기능을 지정합니다. 저장소와 배포 소스의 변경은 함께 관리하세요.
+
+Sites 관리형 연결은 /mcp를 사용합니다. 공개 사용자 지정 MCP 연결에는 /api/mcp를 사용하세요. 공개 엔드포인트는 인증 없이 제공된 입력만 처리합니다.
