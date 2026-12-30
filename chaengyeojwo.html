@@ -1,0 +1,1960 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+
+<meta name="app-id" content="chaengyeojwo-travel-web" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="theme-color" content="#0f172a" />
+<meta name="atlas-artifact-stamp-v1" content='{"created_at":"2026-12-30T16:06:00+09:00","version":"2026-12-30.r2","status":"active","supersedes":"chaengyeojwo_travel_web_v1.html","merge_target":"everytime-reminder-web"}' />
+<title>챙겨줘 v2 — 여행·일정 준비물 & 스마트워치·MCP 연동</title>
+<style>
+  :root {
+    --bg: #f3f5fa;
+    --surface: #ffffff;
+    --surface-soft: #eef2f8;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: #e2e8f0;
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --primary-soft: #eff6ff;
+    --accent: #0ea5e9;
+    --success: #16a34a;
+    --success-soft: #f0fdf4;
+    --warn: #d97706;
+    --warn-soft: #fffbeb;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --navy: #0b1220;
+    --radius: 16px;
+    --shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-t: env(safe-area-inset-top, 0px);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app-shell {
+    max-width: 820px;
+    margin: 0 auto;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding-bottom: calc(86px + var(--safe-b));
+  }
+
+  /* Header */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
+    padding: calc(10px + var(--safe-t)) 14px 10px;
+  }
+  .topbar-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+  .brand-mark {
+    width: 34px; height: 34px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--primary) 0%, #0ea5e9 100%);
+    color: #fff;
+    display: grid; place-items: center;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+  }
+  .brand-text { min-width: 0; }
+  .brand-text strong {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 16px;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+  .ver-badge {
+    font-size: 10px;
+    font-weight: 800;
+    background: var(--primary-soft);
+    color: var(--primary-dark);
+    padding: 2px 6px;
+    border-radius: 999px;
+  }
+  .brand-text span {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 12.5px;
+    font-weight: 700;
+    border-radius: 11px;
+    padding: 8px 11px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-success { background: var(--success); color: #fff; border-color: var(--success); }
+  .btn-soft { background: var(--primary-soft); color: var(--primary-dark); border-color: #bfdbfe; }
+  .btn-dark { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .btn-danger { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
+  .btn-warn { background: var(--warn-soft); color: var(--warn); border-color: #fde68a; }
+  .btn-sm { padding: 6px 9px; font-size: 11.5px; border-radius: 9px; }
+
+  /* Content Area */
+  .main {
+    flex: 1;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .tab-panel { display: none; flex-direction: column; gap: 12px; }
+  .tab-panel.active { display: flex; }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 14px;
+    box-shadow: var(--shadow);
+  }
+  .card-dark {
+    background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%);
+    color: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+  }
+  .card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .card-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .card-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 2px 0 0;
+  }
+
+  /* Summary Banner */
+  .progress-wrap { display: flex; flex-direction: column; gap: 10px; }
+  .progress-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+  .progress-kpi { font-size: 27px; font-weight: 900; letter-spacing: -0.03em; line-height: 1; }
+  .progress-kpi small { font-size: 13px; font-weight: 700; color: rgba(248, 250, 252, 0.72); margin-left: 4px; }
+  .progress-bar-bg { width: 100%; height: 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
+  .progress-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #38bdf8 0%, #4ade80 100%); transition: width 0.25s ease; }
+  .banner-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; font-size: 12px; color: rgba(248, 250, 252, 0.86); }
+  .banner-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: var(--surface-soft);
+    color: var(--ink);
+  }
+  .pill-dark { background: rgba(255, 255, 255, 0.13); color: #e2e8f0; }
+  .pill-blue { background: var(--primary-soft); color: var(--primary-dark); }
+  .pill-green { background: var(--success-soft); color: var(--success); }
+  .pill-warn { background: var(--warn-soft); color: var(--warn); }
+  .pill-red { background: var(--danger-soft); color: var(--danger); }
+
+  /* Filter chips */
+  .chip-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .chip {
+    appearance: none;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--muted);
+    padding: 6px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .chip.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+  /* Quick Add Form */
+  .input-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .input, .select, .textarea {
+    width: 100%;
+    border: 1px solid var(--line);
+    background: #f8fafc;
+    color: var(--ink);
+    border-radius: 11px;
+    padding: 9.5px 12px;
+    font-size: 13.5px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .input:focus, .select:focus, .textarea:focus { border-color: var(--primary); background: #fff; }
+  .input-row .input { flex: 1 1 170px; }
+  .input-row .select { flex: 0 0 112px; width: auto; }
+  .textarea { min-height: 76px; resize: vertical; }
+
+  /* Checklist Items */
+  .group-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 3px 6px;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--muted);
+  }
+  .item-list { display: flex; flex-direction: column; gap: 7px; }
+  .item-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 12px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 13px;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .item-row.must { border-left: 3.5px solid var(--danger); }
+  .item-row.checked { background: #f8fafc; border-color: #cbd5e1; border-left-color: var(--success); }
+  .item-row.checked .item-name { text-decoration: line-through; color: #94a3b8; }
+  .check-btn {
+    width: 24px; height: 24px;
+    border-radius: 8px;
+    border: 2px solid #cbd5e1;
+    background: #fff;
+    display: grid; place-items: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    color: #fff;
+    transition: all 0.12s ease;
+    padding: 0;
+  }
+  .item-row.checked .check-btn { background: var(--success); border-color: var(--success); }
+  .item-body { flex: 1; min-width: 0; cursor: pointer; }
+  .item-name { font-size: 14px; font-weight: 700; color: var(--ink); word-break: keep-all; }
+  .item-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px; align-items: center; font-size: 11px; color: var(--muted); }
+  .row-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+  .icon-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: #94a3b8;
+    width: 29px; height: 29px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: grid; place-items: center;
+    flex-shrink: 0;
+  }
+  .icon-btn:hover { background: var(--surface-soft); color: var(--ink); }
+  .icon-btn.del:hover { background: var(--danger-soft); color: var(--danger); }
+
+  /* Schedule Cards */
+  .schedule-card {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px;
+    background: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .schedule-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .schedule-time {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: var(--primary-dark);
+    background: var(--primary-soft);
+    padding: 3px 8px;
+    border-radius: 7px;
+  }
+  .ai-preview-box {
+    border: 1px dashed #60a5fa;
+    background: #eff6ff;
+    border-radius: 13px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .ai-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: #fff;
+    border: 1px solid #bfdbfe;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+  }
+  .ai-chip input { accent-color: var(--primary); margin: 0; }
+
+  /* Smartwatch Simulator */
+  .watch-stage { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 8px 0 4px; }
+  .watch-frame {
+    position: relative;
+    width: 256px;
+    height: 306px;
+    border-radius: 56px;
+    background: linear-gradient(145deg, #1e293b 0%, #090d16 100%);
+    padding: 14px;
+    box-shadow: 0 24px 52px rgba(15, 23, 42, 0.36), inset 0 0 0 2px rgba(255, 255, 255, 0.14);
+    transition: all 0.25s ease;
+  }
+  .watch-frame.round { width: 292px; height: 292px; border-radius: 50%; padding: 15px; }
+  .watch-crown {
+    position: absolute;
+    right: -8px;
+    top: 86px;
+    width: 8px;
+    height: 46px;
+    border-radius: 0 6px 6px 0;
+    background: linear-gradient(180deg, #475569, #1e293b);
+  }
+  .watch-screen {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: #020617;
+    color: #f8fafc;
+    border-radius: 44px;
+    padding: 13px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid rgba(148, 163, 184, 0.18);
+  }
+  .watch-frame.round .watch-screen {
+    border-radius: 50%;
+    padding: 22px 24px 18px;
+    text-align: center;
+  }
+  .watch-ring {
+    position: absolute;
+    inset: 3px;
+    border-radius: 50%;
+    pointer-events: none;
+    display: none;
+  }
+  .watch-frame.round .watch-ring { display: block; }
+  .watch-status { display: flex; align-items: center; justify-content: space-between; font-size: 10.5px; font-weight: 700; color: #94a3b8; margin-bottom: 4px; flex-shrink: 0; }
+  .watch-frame.round .watch-status { justify-content: center; gap: 10px; }
+  .watch-bar { width: 100%; height: 4px; border-radius: 99px; background: #1e293b; overflow: hidden; margin-bottom: 6px; flex-shrink: 0; }
+  .watch-frame.round .watch-bar { display: none; }
+  .watch-bar-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #4ade80); transition: width 0.2s ease; }
+  .watch-heading { font-size: 13px; font-weight: 800; color: #38bdf8; margin-bottom: 5px; flex-shrink: 0; }
+  .watch-tabs { display: flex; gap: 4px; margin-bottom: 6px; flex-shrink: 0; justify-content: center; }
+  .watch-tab {
+    border: 1px solid #1e293b;
+    background: #0f172a;
+    color: #94a3b8;
+    border-radius: 999px;
+    font-size: 9.5px;
+    font-weight: 700;
+    padding: 3px 7px;
+    cursor: pointer;
+  }
+  .watch-tab.active { background: #1d4ed8; color: #fff; border-color: #2563eb; }
+  .watch-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding-right: 2px; }
+  .watch-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: #111827;
+    border: 1px solid #1f2937;
+    color: #f1f5f9;
+    border-radius: 11px;
+    padding: 7px 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    width: 100%;
+    flex-shrink: 0;
+  }
+  .watch-item.must { border-color: rgba(239, 68, 68, 0.55); }
+  .watch-item.done { opacity: 0.48; text-decoration: line-through; background: #0f172a; border-color: #1f2937; }
+  .watch-dot { width: 15px; height: 15px; border-radius: 50%; border: 1.5px solid #64748b; flex-shrink: 0; display: grid; place-items: center; font-size: 9px; }
+  .watch-item.done .watch-dot { background: #22c55e; border-color: #22c55e; color: #022c22; }
+  .watch-cta { margin-top: 6px; background: #2563eb; color: #fff; border: none; border-radius: 999px; padding: 7px 10px; font-size: 11px; font-weight: 800; cursor: pointer; flex-shrink: 0; }
+
+  /* Code / JSON box */
+  .code-box {
+    background: #0b1220;
+    color: #e2e8f0;
+    border-radius: 12px;
+    padding: 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11.5px;
+    line-height: 1.45;
+    overflow-x: auto;
+    max-height: 250px;
+    overflow-y: auto;
+    white-space: pre;
+    margin: 0;
+  }
+
+  /* Bottom Navigation */
+  .bottom-nav {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 35;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--line);
+    padding: 6px 8px calc(6px + var(--safe-b));
+  }
+  .bottom-nav-inner { max-width: 820px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .nav-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 7px 4px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: color 0.15s ease, background 0.15s ease;
+  }
+  .nav-btn.active { color: var(--primary); background: var(--primary-soft); }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: rgba(2, 6, 23, 0.84);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .interstitial {
+    width: 100%;
+    max-width: 440px;
+    max-height: 90dvh;
+    background: #fff;
+    border-radius: 24px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 28px 64px rgba(0, 0, 0, 0.45);
+    animation: popIn 0.22s ease;
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.94) translateY(10px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .interstitial-hero {
+    background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 100%);
+    color: #fff;
+    padding: 18px 18px 16px;
+  }
+  .interstitial-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    background: rgba(255, 255, 255, 0.16);
+    padding: 4px 9px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+  .interstitial-hero h2 { margin: 0; font-size: 20px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.25; }
+  .interstitial-hero p { margin: 6px 0 0; font-size: 12.5px; color: rgba(255, 255, 255, 0.86); }
+  .interstitial-body { padding: 14px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; flex: 1; }
+  .interstitial-footer { padding: 12px 16px 16px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 7px; background: #f8fafc; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(88px + var(--safe-b));
+    transform: translateX(-50%) translateY(12px);
+    background: #0f172a;
+    color: #fff;
+    padding: 9px 15px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    z-index: 120;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    white-space: nowrap;
+    max-width: 92vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.3);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .empty-state { text-align: center; padding: 22px 12px; color: var(--muted); font-size: 13px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .snooze-banner {
+    background: var(--warn-soft);
+    border: 1px solid #fde68a;
+    color: #92400e;
+    border-radius: 12px;
+    padding: 9px 12px;
+    font-size: 12px;
+    font-weight: 700;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .snooze-banner.show { display: flex; }
+
+  @media (max-width: 520px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    .brand-text span { display: none; }
+    .input-row .select { flex: 1 1 45%; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- Sticky Topbar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        </div>
+        <div class="brand-text">
+          <strong>챙겨줘 웹 <span class="ver-badge">v2</span></strong>
+          <span>수업 알리미 · 스마트워치 · GPT MCP 연동</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn btn-sm btn-soft" id="btnQuickWatch">워치</button>
+        <button type="button" class="btn btn-sm btn-dark" id="btnQuickPopup">아침 팝업</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- Snooze Banner -->
+    <div class="snooze-banner" id="snoozeBanner">
+      <span id="snoozeBannerText">다시 알림 대기 중...</span>
+      <button type="button" class="btn btn-sm" id="btnCancelSnooze">취소</button>
+    </div>
+
+    <!-- TAB 1: 오늘 체크 -->
+    <section class="tab-panel active" id="tab-today">
+      <div class="card card-dark progress-wrap">
+        <div class="progress-top">
+          <div>
+            <div style="font-size:11.5px; color:#93c5fd; font-weight:800; margin-bottom:4px;" id="tripLabel">호텔 출발 전 체크 · 오늘의 외출</div>
+            <div class="progress-kpi" id="kpiDone">0 / 0 <small id="kpiPct">0%</small></div>
+          </div>
+          <div class="banner-actions">
+            <button type="button" class="btn btn-success btn-sm" id="btnMarkAll">전부 챙겼어요!</button>
+          </div>
+        </div>
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progressBar" style="width: 0%;"></div>
+        </div>
+        <div class="banner-meta">
+          <span id="departLabel">아침 팝업 시각: 08:30</span>
+          <div style="display:flex; gap:5px; flex-wrap:wrap;">
+            <span class="pill pill-dark" id="mustBadge">필수 남음 0개</span>
+            <span class="pill pill-dark" id="remainingBadge">남은 물품 0개</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Add -->
+      <div class="card">
+        <div class="card-head" style="margin-bottom:8px;">
+          <h2 class="card-title">빠른 준비물 추가</h2>
+          <button type="button" class="btn btn-sm" id="btnResetToday">오늘 체크 초기화</button>
+        </div>
+        <form id="quickAddForm" class="input-row">
+          <input type="text" class="input" id="newItemName" placeholder="예: 음식물 쓰레기 봉지, 여권, 보조배터리" required />
+          <select class="select" id="newItemCategory">
+            <option value="daily">매일 필수</option>
+            <option value="schedule">일정별</option>
+            <option value="ai">AI 추천</option>
+          </select>
+          <select class="select" id="newItemPriority">
+            <option value="must">필수</option>
+            <option value="normal">권장</option>
+          </select>
+          <button type="submit" class="btn btn-primary">추가</button>
+        </form>
+      </div>
+
+      <!-- Search + Filters -->
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <input type="search" class="input" id="searchInput" placeholder="준비물 검색 (예: 여권, 봉지, 배터리)" style="background:#fff;" />
+        <div class="chip-row" id="filterRow">
+          <button type="button" class="chip active" data-filter="all">전체</button>
+          <button type="button" class="chip" data-filter="todo">미완료만</button>
+          <button type="button" class="chip" data-filter="must">필수만</button>
+          <button type="button" class="chip" data-filter="done">챙김 완료</button>
+          <button type="button" class="chip" data-filter="daily">매일 필수</button>
+          <button type="button" class="chip" data-filter="schedule">일정별</button>
+          <button type="button" class="chip" data-filter="ai">AI 추천</button>
+        </div>
+      </div>
+
+      <!-- Grouped Lists -->
+      <div id="checklistContainer"></div>
+    </section>
+
+    <!-- TAB 2: 일정 & AI 짜주기 -->
+    <section class="tab-panel" id="tab-schedule">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">AI 자연어 준비물 짜주기</h2>
+            <p class="card-sub">복합 일정 문장도 시간과 행동별로 자동 분석해 출발 전 체크 항목을 만듭니다.</p>
+          </div>
+          <span class="pill pill-blue">오프라인 즉시 분석</span>
+        </div>
+        <textarea class="textarea" id="aiPromptInput" placeholder="예: 내일 9시에 마트에 장보고 1시에 산 올라가서 도시락 먹는다"></textarea>
+        <div class="chip-row" style="margin-top:8px;">
+          <button type="button" class="chip" data-sample="오늘 마트에 장보고 산을 올라간다">마트 장보기 + 등산</button>
+          <button type="button" class="chip" data-sample="내일 9시 자전거 타고 해안도로 카페 가기">자전거 + 카페</button>
+          <button type="button" class="chip" data-sample="16:30 히타카츠항 페리 출국 및 면세점 쇼핑">페리 출국 + 면세</button>
+          <button type="button" class="chip" data-sample="비 오는 날 도심 관광하고 온천 가기">우천 + 온천</button>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary" id="btnGenerateAI" style="flex:1;">AI 준비물 생성</button>
+          <button type="button" class="btn" id="btnClearAI">비우기</button>
+        </div>
+
+        <div id="aiPreviewArea" style="margin-top:12px; display:none;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">여행 일정별 체크 묶음</h2>
+            <p class="card-sub">각 일정에 연결된 준비물을 한 번에 오늘 체크에 담거나 관리하세요.</p>
+          </div>
+          <button type="button" class="btn btn-sm btn-soft" id="btnAddScheduleToggle">+ 일정 추가</button>
+        </div>
+
+        <form id="addScheduleForm" style="display:none; margin-bottom:12px; padding:12px; background:#f8fafc; border-radius:12px; border:1px solid var(--line);">
+          <div class="grid-2" style="margin-bottom:8px;">
+            <input type="text" class="input" id="schTime" placeholder="시간 (예: 14:00)" />
+            <input type="text" class="input" id="schTitle" placeholder="일정명 (예: 미쓰시마 마트)" required />
+          </div>
+          <input type="text" class="input" id="schItems" placeholder="준비물 쉼표 구분 (예: 장바구니, 현금 엔화, 보냉백)" style="margin-bottom:8px;" />
+          <div style="display:flex; gap:8px;">
+            <button type="submit" class="btn btn-primary btn-sm">일정 저장 & 체크리스트 등록</button>
+            <button type="button" class="btn btn-sm" id="btnCancelSchedule">취소</button>
+          </div>
+        </form>
+
+        <div id="scheduleList" style="display:flex; flex-direction:column; gap:9px;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 스마트워치 -->
+    <section class="tab-panel" id="tab-watch">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">스마트워치 아침 체크 뷰</h2>
+            <p class="card-sub">호텔 나가기 전 손목에서 바로 탭해 체크하는 미러링 화면입니다.</p>
+          </div>
+          <div class="chip-row">
+            <button type="button" class="chip active" id="watchShapeSquare">사각</button>
+            <button type="button" class="chip" id="watchShapeRound">원형</button>
+          </div>
+        </div>
+
+        <div class="watch-stage">
+          <div class="watch-frame" id="watchFrame">
+            <div class="watch-crown"></div>
+            <div class="watch-screen">
+              <div class="watch-ring" id="watchRing"></div>
+              <div class="watch-status">
+                <span id="watchClock">08:25</span>
+                <span id="watchCountBadge">0/0</span>
+              </div>
+              <div class="watch-bar"><div class="watch-bar-fill" id="watchBarFill" style="width:0%;"></div></div>
+              <div class="watch-heading" id="watchHeading">출발 전 챙길 것</div>
+              <div class="watch-tabs" id="watchFilterTabs">
+                <button type="button" class="watch-tab active" data-wtab="todo">미완료</button>
+                <button type="button" class="watch-tab" data-wtab="must">필수</button>
+                <button type="button" class="watch-tab" data-wtab="all">전체</button>
+              </div>
+              <div class="watch-list" id="watchList"></div>
+              <button type="button" class="watch-cta" id="btnWatchDoneAll">전부 챙김 ✓</button>
+            </div>
+          </div>
+
+          <div class="grid-2" style="width:100%; max-width:460px;">
+            <button type="button" class="btn btn-primary" id="btnSimulateAlarm">아침 알림 진동·소리 테스트</button>
+            <button type="button" class="btn btn-soft" id="btnCopyWatchMd">애플워치 미리알림용 복사</button>
+            <button type="button" class="btn" id="btnCopyWatchJson">워치 동기화 JSON 복사</button>
+            <button type="button" class="btn btn-warn" id="btnRequestNotif">브라우저 알림 테스트</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title" style="margin-bottom:8px;">아침 출발 시간 · 자동 리셋 설정</h2>
+        <div class="grid-2">
+          <div>
+            <label for="departTimeInput" style="font-size:12px; font-weight:700; color:var(--muted); display:block; margin-bottom:4px;">매일 호텔 출발 예정 시각</label>
+            <input type="time" class="input" id="departTimeInput" />
+          </div>
+          <div>
+            <label for="tripNameInput" style="font-size:12px; font-weight:700; color:var(--muted); display:block; margin-bottom:4px;">여행/일정 이름</label>
+            <input type="text" class="input" id="tripNameInput" placeholder="예: 오늘의 외출" />
+          </div>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-top:12px; padding-top:10px; border-top:1px solid var(--line); gap:8px;">
+          <div>
+            <div style="font-size:13px; font-weight:700;">수업 알리미 아침 팝업 자동 표시</div>
+            <div style="font-size:11.5px; color:var(--muted);">출발 시각 이후 앱을 열면 하루 1회 전면 체크 팝업 표시</div>
+          </div>
+          <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; cursor:pointer; flex-shrink:0;">
+            <input type="checkbox" id="toggleMorningPopup" style="width:18px; height:18px; accent-color:var(--primary);" />
+            켜짐
+          </label>
+        </div>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-top:10px; padding-top:10px; border-top:1px solid var(--line); gap:8px;">
+          <div>
+            <div style="font-size:13px; font-weight:700;">날짜 바뀌면 체크 자동 초기화</div>
+            <div style="font-size:11.5px; color:var(--muted);">매일 아침 호텔 나가기 전 새롭게 체크(목록은 유지)</div>
+          </div>
+          <label style="display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; cursor:pointer; flex-shrink:0;">
+            <input type="checkbox" id="toggleDailyReset" style="width:18px; height:18px; accent-color:var(--primary);" />
+            켜짐
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: MCP · 병합 -->
+    <section class="tab-panel" id="tab-mcp">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">GPT 여행용 수업 알리미 MCP & 플러그인 API</h2>
+            <p class="card-sub">추후 <code>everytime-reminder-web</code>에 그대로 병합할 수 있는 표준 인터페이스입니다.</p>
+          </div>
+          <span class="pill pill-green">Merge-Ready v2</span>
+        </div>
+        <p style="font-size:12px; color:var(--muted); margin:0 0 10px;">이 미리보기 화면에서는 외부 비공개 MCP 서버에 직접 접속하지 않으며, JSON 복사·다운로드·붙여넣기로 양방향 동기화합니다.</p>
+
+        <div class="chip-row" style="margin-bottom:8px;">
+          <button type="button" class="chip active" data-mcp-view="state">현재 체크 상태 JSON</button>
+          <button type="button" class="chip" data-mcp-view="schema">MCP 도구 스키마</button>
+          <button type="button" class="chip" data-mcp-view="example">마트+등산 호출 예시</button>
+          <button type="button" class="chip" data-mcp-view="plugin">병합용 API</button>
+        </div>
+        <pre class="code-box" id="mcpCodeBox"></pre>
+        <div style="display:flex; gap:7px; margin-top:9px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-sm" id="btnCopyMcp">JSON 복사</button>
+          <button type="button" class="btn btn-soft btn-sm" id="btnDownloadJson">JSON 파일 저장</button>
+          <button type="button" class="btn btn-sm" id="btnDownloadMd">체크리스트 .md 저장</button>
+          <button type="button" class="btn btn-dark btn-sm" id="btnPreviewAdFromMcp">아침 팝업 미리보기</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title" style="margin-bottom:4px;">MCP / 수업 알리미 JSON 가져오기</h2>
+        <p class="card-sub" style="margin-bottom:8px;">GPT가 만든 <code>{"items": [...], "schedules": [...]}</code>를 붙여넣어 바로 병합하세요.</p>
+        <textarea class="textarea" id="importJsonInput" placeholder='{"items":[{"name":"음식물 쓰레기 봉지","category":"ai","priority":"must","note":"마트+등산"}]}'></textarea>
+        <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+          <button type="button" class="btn btn-primary btn-sm" id="btnImportJson">가져와서 병합</button>
+          <button type="button" class="btn btn-danger btn-sm" id="btnFactoryReset">기본 데이터로 복구</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav" aria-label="하단 탭 메뉴">
+    <div class="bottom-nav-inner">
+      <button type="button" class="nav-btn active" data-tab="today">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>오늘 체크</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="schedule">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span>일정·AI</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="watch">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="6"/><polyline points="12 10 12 12 13.5 13.5"/><path d="M9 2h6l1 4H8l1-4z"/><path d="M8 18h8l-1 4H9l-1-4z"/></svg>
+        <span>스마트워치</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="mcp">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        <span>MCP·병합</span>
+      </button>
+    </div>
+  </nav>
+</div>
+
+<!-- 수업 알리미 연계: 아침 외출 전면 광고형 팝업 -->
+<div class="modal-backdrop" id="morningModal" role="dialog" aria-modal="true" aria-labelledby="morningModalTitle">
+  <div class="interstitial">
+    <div class="interstitial-hero">
+      <div class="interstitial-badge">수업 알리미 × 챙겨줘 · 출발 전 체크</div>
+      <h2 id="morningModalTitle">호텔 나가기 전, 준비물 챙기셨나요?</h2>
+      <p id="morningModalSub">체크하지 않은 물품이 있어요. 하나씩 누르거나 전부 챙겼음을 표기하세요.</p>
+    </div>
+    <div class="interstitial-body" id="morningModalList"></div>
+    <div class="interstitial-footer">
+      <button type="button" class="btn btn-success" id="btnModalMarkAll" style="padding:12px; font-size:14px;">전부 챙겼어요! 출발하기</button>
+      <div style="display:flex; gap:7px;">
+        <button type="button" class="btn btn-warn" id="btnModalSnooze" style="flex:1; padding:9px;">5분 뒤 다시 알림</button>
+        <button type="button" class="btn" id="btnModalClose" style="flex:1; padding:9px;">닫기</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Item Modal -->
+<div class="modal-backdrop" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+  <div class="interstitial" style="max-width:380px;">
+    <div class="interstitial-hero" style="padding:14px 16px;">
+      <h2 id="editModalTitle" style="font-size:17px;">준비물 수정</h2>
+    </div>
+    <form id="editItemForm" style="padding:14px 16px; display:flex; flex-direction:column; gap:10px;">
+      <input type="hidden" id="editItemId" />
+      <input type="text" class="input" id="editItemName" placeholder="항목 이름" required />
+      <input type="text" class="input" id="editItemNote" placeholder="메모 (예: 호텔 체크아웃 전 확인)" />
+      <div class="grid-2">
+        <select class="select" id="editItemCategory" style="width:100%;">
+          <option value="daily">매일 필수</option>
+          <option value="schedule">일정별</option>
+          <option value="ai">AI 추천</option>
+        </select>
+        <select class="select" id="editItemPriority" style="width:100%;">
+          <option value="must">필수</option>
+          <option value="normal">권장</option>
+        </select>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:4px;">
+        <button type="submit" class="btn btn-primary" style="flex:1;">저장</button>
+        <button type="button" class="btn" id="btnCloseEdit" style="flex:1;">취소</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  const STORAGE_KEY = 'chaengyeojwo_travel_web_v2';
+  const LEGACY_KEY = 'chaengyeojwo_travel_web_v1';
+
+  function todayStr() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+
+  const DEFAULT_STATE = {
+    version: 2,
+    lastDate: todayStr(),
+    lastPopupDate: '',
+    settings: {
+      tripName: '오늘의 외출',
+      departTime: '08:30',
+      morningPopupEnabled: true,
+      autoDailyReset: true,
+      watchShape: 'square',
+      watchFilter: 'todo'
+    },
+    filter: 'all',
+    search: '',
+    mcpView: 'state',
+    items: [
+      { id: 'd1', name: '여권 & 승선권(예약 캡처)', category: 'daily', priority: 'must', checked: false, note: '매일 필수 · 신분 확인', scheduleId: 's1' },
+      { id: 'd2', name: '엔화 현금 & 트래블 카드', category: 'daily', priority: 'must', checked: false, note: '매일 필수 · 현금 결제 대비', scheduleId: 's1' },
+      { id: 'd3', name: '보조배터리 + 충전 케이블', category: 'daily', priority: 'must', checked: false, note: '매일 필수', scheduleId: 's1' },
+      { id: 'd4', name: '스마트워치 착용 & 배터리 확인', category: 'daily', priority: 'must', checked: true, note: '매일 필수 · 손목 알림용', scheduleId: 's1' },
+      { id: 'd5', name: '숙소 카드키 / 열쇠', category: 'daily', priority: 'must', checked: false, note: '호텔 나가기 전 최종 확인', scheduleId: 's1' },
+      { id: 's1_1', name: '미니 쓰레기 봉투(음식물·일반)', category: 'schedule', priority: 'must', checked: false, note: '장보기·야외 일정용', scheduleId: 's2' },
+      { id: 's1_2', name: '접이식 장바구니(에코백)', category: 'schedule', priority: 'normal', checked: false, note: '일본 마트 봉투 유료', scheduleId: 's2' },
+      { id: 's1_3', name: '생수 500ml & 물티슈', category: 'schedule', priority: 'normal', checked: false, note: '산행·이동 중 수분 보충', scheduleId: 's2' }
+    ],
+    schedules: [
+      { id: 's1', time: '08:30', title: '집에서 출발', items: ['여권 & 승선권(예약 캡처)', '숙소 카드키 / 열쇠', '보조배터리 + 충전 케이블'] },
+      { id: 's2', time: '11:00', title: '마트 장보기 + 산 코스 이동', items: ['미니 쓰레기 봉투(음식물·일반)', '접이식 장바구니(에코백)', '생수 500ml & 물티슈'] },
+      { id: 's3', time: '16:30', title: '귀가·이동 준비', items: ['면세품 영수증', '캐리어 무게 체크', '보조배터리 기내 반입 분리'] }
+    ]
+  };
+
+  let state = loadState();
+  let lastAiSuggestions = [];
+  let snoozeTimer = null;
+  let snoozeInterval = null;
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.items)) {
+          const merged = Object.assign({}, DEFAULT_STATE, parsed, {
+            settings: Object.assign({}, DEFAULT_STATE.settings, parsed.settings || {}),
+            items: parsed.items.map(it => Object.assign({ priority: it.category === 'daily' ? 'must' : 'normal' }, it))
+          });
+          // Daily auto-reset check
+          const t = todayStr();
+          if (merged.settings.autoDailyReset && merged.lastDate && merged.lastDate !== t) {
+            merged.items.forEach(it => { it.checked = false; });
+            merged.lastDate = t;
+          }
+          return merged;
+        }
+      }
+    } catch (e) {
+      // ignore storage errors
+    }
+    return JSON.parse(JSON.stringify(DEFAULT_STATE));
+  }
+
+  function saveState() {
+    try {
+      state.lastDate = todayStr();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      // ignore storage errors
+    }
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => el.classList.remove('show'), 2300);
+  }
+
+  function uid(prefix) {
+    return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+  }
+
+  function escapeHtml(str) {
+    return String(str || '').replace(/[&<>"']/g, s => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[s]));
+  }
+
+  function categoryLabel(cat) {
+    if (cat === 'daily') return '매일 필수';
+    if (cat === 'schedule') return '일정별';
+    return 'AI 추천';
+  }
+
+  function categoryPillClass(cat) {
+    if (cat === 'daily') return 'pill-blue';
+    if (cat === 'schedule') return 'pill-warn';
+    return 'pill-green';
+  }
+
+  // Enhanced Korean natural-language packing rules
+  const AI_RULES = [
+    {
+      match: /마트|장보|슈퍼|편의점|쇼핑/,
+      tag: '마트 장보기',
+      items: [
+        { name: '음식물·일반 쓰레기 봉지 준비하기', priority: 'must', note: '장본 뒤 남은 포장·껍질 정리' },
+        { name: '접이식 장바구니(에코백)', priority: 'must', note: '마트 봉투 유료 대비' },
+        { name: '동전지갑 / 엔화 소액권', priority: 'normal', note: '소규모 상점·셀프 계산' },
+        { name: '보냉백 또는 지퍼백', priority: 'normal', note: '신선식품·간식 보관' }
+      ]
+    },
+    {
+      match: /산|등산|트레킹|오르|정상|산책|숲/,
+      tag: '등산·트레킹',
+      items: [
+        { name: '음식물 쓰레기/포장지 밀봉 봉지', priority: 'must', note: '하산 전 쓰레기 되가져오기' },
+        { name: '생수 500ml 이상 & 에너지 간식', priority: 'must', note: '수분·당 보충' },
+        { name: '땀 닦을 작은 수건 & 물티슈', priority: 'normal', note: '정상·하산 후 정리' },
+        { name: '얇은 바람막이 / 여분 양말', priority: 'normal', note: '산 정상 체온 변화 대비' },
+        { name: '미끄럼 방지 신발 착용 확인', priority: 'must', note: '출발 전 복장 체크' }
+      ]
+    },
+    {
+      match: /자전거|라이딩|해안/,
+      tag: '자전거 라이딩',
+      items: [
+        { name: '장갑 & 선글라스 / 자외선 차단제', priority: 'normal', note: '바람·햇빛 차단' },
+        { name: '보조배터리 & 휴대폰 거치대', priority: 'must', note: '지도 내비게이션 유지' },
+        { name: '가벼운 바람막이', priority: 'normal', note: '해안 바람 대비' },
+        { name: '생수 & 비상 밴드', priority: 'normal', note: '라이딩 중 대비' }
+      ]
+    },
+    {
+      match: /페리|배|항|출국|입국|공항|비행|면세/,
+      tag: '출국·이동',
+      items: [
+        { name: '여권 & 승선권/항공권 QR', priority: 'must', note: '출국 수속 필수' },
+        { name: '보조배터리 기내/객실 반입 분리', priority: 'must', note: '수하물 규정 주의' },
+        { name: '면세품 영수증 & 포장 확인', priority: 'normal', note: '세관 확인 대비' },
+        { name: '멀미약(배 이동 시)', priority: 'normal', note: '승선 30분 전 복용' }
+      ]
+    },
+    {
+      match: /비|우천|태풍|흐림|장마/,
+      tag: '우천 대비',
+      items: [
+        { name: '접이식 우산 또는 레인판초', priority: 'must', note: '갑작스러운 비 대비' },
+        { name: '젖은 우산·옷 넣을 비닐 지퍼백', priority: 'normal', note: '가방 내부 방수' },
+        { name: '방수 파우치(보조배터리 보호)', priority: 'normal', note: '전자기기 침수 방지' }
+      ]
+    },
+    {
+      match: /온천|목욕|수영|바다|해변/,
+      tag: '온천·물놀이',
+      items: [
+        { name: '개인 수건 & 여분 속옷', priority: 'must', note: '온천/수영 후 교체' },
+        { name: '젖은 수건용 비닐 봉지', priority: 'must', note: '가방 젖음 방지' },
+        { name: '스킨케어 미니 키트 / 동전(보관함)', priority: 'normal', note: '락커 동전 대비' }
+      ]
+    },
+    {
+      match: /카페|식당|맛집|피크닉|도시락|김밥|점심|저녁/,
+      tag: '식사·피크닉',
+      items: [
+        { name: '휴대용 물티슈 & 휴지', priority: 'normal', note: '야외 식사·간식' },
+        { name: '쓰레기 담을 작은 봉투', priority: 'must', note: '테이크아웃·도시락 포장 정리' },
+        { name: '텀블러 / 가방 고리', priority: 'normal', note: '음료 휴대 편의' }
+      ]
+    }
+  ];
+
+  function extractTimeHint(text) {
+    const colon = text.match(/(\d{1,2}):(\d{2})/);
+    if (colon) return colon[1].padStart(2, '0') + ':' + colon[2];
+    const hour = text.match(/(\d{1,2})\s*시/);
+    if (hour) {
+      let h = Number(hour[1]);
+      if (h >= 1 && h <= 6 && /오후|저녁|점심/.test(text)) h += 12;
+      return String(h).padStart(2, '0') + ':00';
+    }
+    return state.settings.departTime || '08:30';
+  }
+
+  function generateAiSuggestions(promptText) {
+    const text = (promptText || '').trim();
+    if (!text) return { items: [], tags: [], timeHint: state.settings.departTime };
+    const seen = new Set();
+    const out = [];
+    const matchedTags = [];
+    const timeHint = extractTimeHint(text);
+
+    AI_RULES.forEach(rule => {
+      if (rule.match.test(text)) {
+        matchedTags.push(rule.tag);
+        rule.items.forEach(item => {
+          if (!seen.has(item.name)) {
+            seen.add(item.name);
+            out.push({
+              name: item.name,
+              priority: item.priority || 'normal',
+              note: item.note + ' · ' + rule.tag,
+              selected: true
+            });
+          }
+        });
+      }
+    });
+
+    if (out.length === 0) {
+      [
+        { name: '휴대용 물티슈 & 쓰레기 봉투', priority: 'normal' },
+        { name: '보조배터리 & 충전 케이블', priority: 'must' },
+        { name: '생수 한 병', priority: 'normal' },
+        { name: '결제 수단(카드/현금)', priority: 'must' }
+      ].forEach(it => {
+        out.push({ name: it.name, priority: it.priority, note: '기본 외출 추천 · ' + text.slice(0, 14), selected: true });
+      });
+    }
+    return { items: out, tags: matchedTags, timeHint };
+  }
+
+  function renderAll() {
+    renderProgress();
+    renderChecklist();
+    renderSchedules();
+    renderWatch();
+    renderMcp();
+    syncSettingsUI();
+  }
+
+  function renderProgress() {
+    const total = state.items.length;
+    const done = state.items.filter(i => i.checked).length;
+    const left = total - done;
+    const mustLeft = state.items.filter(i => i.priority === 'must' && !i.checked).length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+
+    document.getElementById('tripLabel').textContent = '호텔 출발 전 체크 · ' + (state.settings.tripName || '여행');
+    document.getElementById('kpiDone').innerHTML = done + ' / ' + total + ' <small>' + pct + '%</small>';
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('remainingBadge').textContent = left > 0 ? '남은 물품 ' + left + '개' : '전부 챙김 완료!';
+    document.getElementById('mustBadge').textContent = mustLeft > 0 ? '필수 남음 ' + mustLeft + '개' : '필수 완료 ✓';
+    document.getElementById('departLabel').textContent = '아침 팝업 시각: ' + (state.settings.departTime || '08:30');
+  }
+
+  function renderChecklist() {
+    const container = document.getElementById('checklistContainer');
+    const filter = state.filter || 'all';
+    const q = (state.search || '').trim().toLowerCase();
+
+    document.querySelectorAll('#filterRow .chip').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.filter === filter);
+    });
+
+    const filtered = state.items.filter(item => {
+      if (q && !item.name.toLowerCase().includes(q) && !(item.note || '').toLowerCase().includes(q)) return false;
+      if (filter === 'todo') return !item.checked;
+      if (filter === 'done') return item.checked;
+      if (filter === 'must') return item.priority === 'must';
+      if (filter === 'daily' || filter === 'schedule' || filter === 'ai') return item.category === filter;
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      container.innerHTML = '<div class="card empty-state">해당 조건의 준비물이 없습니다. 검색어나 필터를 바꿔보세요.</div>';
+      return;
+    }
+
+    const groups = [
+      { key: 'daily', label: '매일 필수' },
+      { key: 'schedule', label: '일정별 준비물' },
+      { key: 'ai', label: 'AI 자동 추천' }
+    ];
+
+    let html = '';
+    groups.forEach(g => {
+      const list = filtered.filter(i => i.category === g.key);
+      if (list.length === 0) return;
+      const doneCount = list.filter(i => i.checked).length;
+      html += '<div style="margin-bottom:10px;">';
+      html += '<div class="group-header"><span>' + g.label + '</span><span>' + doneCount + '/' + list.length + '</span></div>';
+      html += '<div class="item-list">';
+      list.forEach(item => {
+        const isMust = item.priority === 'must';
+        html += '<div class="item-row ' + (isMust ? 'must ' : '') + (item.checked ? 'checked' : '') + '">';
+        html += '<button type="button" class="check-btn" data-toggle="' + escapeHtml(item.id) + '" aria-label="' + escapeHtml(item.name) + ' 체크">' +
+          (item.checked ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : '') +
+          '</button>';
+        html += '<div class="item-body" data-toggle="' + escapeHtml(item.id) + '">';
+        html += '<div class="item-name">' + escapeHtml(item.name) + '</div>';
+        html += '<div class="item-meta">' +
+          (isMust ? '<span class="pill pill-red">필수</span>' : '') +
+          '<span class="pill ' + categoryPillClass(item.category) + '">' + categoryLabel(item.category) + '</span>' +
+          (item.note ? '<span>' + escapeHtml(item.note) + '</span>' : '') + '</div>';
+        html += '</div>';
+        html += '<div class="row-actions">' +
+          '<button type="button" class="icon-btn" data-edit="' + escapeHtml(item.id) + '" aria-label="수정">' +
+            '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>' +
+          '</button>' +
+          '<button type="button" class="icon-btn del" data-delete="' + escapeHtml(item.id) + '" aria-label="삭제">' +
+            '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>' +
+          '</button>' +
+        '</div></div>';
+      });
+      html += '</div></div>';
+    });
+
+    container.innerHTML = html;
+  }
+
+  function renderSchedules() {
+    const el = document.getElementById('scheduleList');
+    if (state.schedules.length === 0) {
+      el.innerHTML = '<div class="empty-state">등록된 일정이 없습니다.</div>';
+      return;
+    }
+    el.innerHTML = state.schedules.map(sch => {
+      const chips = (sch.items || []).map(name => '<span class="pill" style="background:#fff; border:1px solid var(--line);">' + escapeHtml(name) + '</span>').join('');
+      return '<div class="schedule-card">' +
+        '<div class="schedule-top">' +
+          '<div style="display:flex; align-items:center; gap:7px; min-width:0; flex:1;">' +
+            '<span class="schedule-time">' + escapeHtml(sch.time || '종일') + '</span>' +
+            '<strong style="font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + escapeHtml(sch.title) + '</strong>' +
+          '</div>' +
+          '<div style="display:flex; gap:5px; align-items:center;">' +
+            '<button type="button" class="btn btn-sm btn-soft" data-apply-schedule="' + escapeHtml(sch.id) + '">체크에 담기</button>' +
+            '<button type="button" class="icon-btn del" data-delete-schedule="' + escapeHtml(sch.id) + '" aria-label="일정 삭제">' +
+              '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>' +
+            '</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="chip-row">' + chips + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderWatch() {
+    const frame = document.getElementById('watchFrame');
+    const isRound = state.settings.watchShape === 'round';
+    frame.classList.toggle('round', isRound);
+    document.getElementById('watchShapeSquare').classList.toggle('active', !isRound);
+    document.getElementById('watchShapeRound').classList.toggle('active', isRound);
+
+    const now = new Date();
+    document.getElementById('watchClock').textContent = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+
+    const total = state.items.length;
+    const done = state.items.filter(i => i.checked).length;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    document.getElementById('watchCountBadge').textContent = done + '/' + total;
+    document.getElementById('watchBarFill').style.width = pct + '%';
+    document.getElementById('watchRing').style.background =
+      'conic-gradient(#22c55e ' + (pct * 3.6) + 'deg, rgba(148,163,184,0.16) 0deg)';
+    document.getElementById('watchRing').style.webkitMask = 'radial-gradient(farthest-side, transparent calc(100% - 4px), #000 0)';
+    document.getElementById('watchRing').style.mask = 'radial-gradient(farthest-side, transparent calc(100% - 4px), #000 0)';
+
+    const filterMode = state.settings.watchFilter || 'todo';
+    document.querySelectorAll('#watchFilterTabs .watch-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.wtab === filterMode);
+    });
+
+    let list = [...state.items];
+    if (filterMode === 'must') list = list.filter(i => i.priority === 'must');
+    if (filterMode === 'todo') list = list.filter(i => !i.checked);
+    else list.sort((a, b) => Number(a.checked) - Number(b.checked));
+
+    const left = state.items.filter(i => !i.checked).length;
+    document.getElementById('watchHeading').textContent = left > 0 ? '출발 전 ' + left + '개 남음' : '모두 챙겼어요!';
+
+    const watchListEl = document.getElementById('watchList');
+    if (list.length === 0) {
+      watchListEl.innerHTML = '<div style="font-size:11.5px; color:#4ade80; padding:16px 8px; font-weight:700;">남은 준비물 없음 ✓</div>';
+      return;
+    }
+
+    watchListEl.innerHTML = list.map(item => {
+      return '<button type="button" class="watch-item ' + (item.priority === 'must' ? 'must ' : '') + (item.checked ? 'done' : '') + '" data-watch-toggle="' + escapeHtml(item.id) + '">' +
+        '<span class="watch-dot">' + (item.checked ? '✓' : '') + '</span>' +
+        '<span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">' + escapeHtml(item.name) + '</span>' +
+      '</button>';
+    }).join('');
+  }
+
+  function getMcpPayload(view) {
+    if (view === 'schema') {
+      return {
+        mcp_server: 'chaengyeojwo-travel-reminder',
+        version: '2.0.0',
+        linked_app: '수업 알리미 (everytime-reminder-web 병합 가능)',
+        tools: [
+          {
+            name: 'generate_packing_list',
+            description: '자연어 여행 일정(예: 마트 장보고 산 올라가기)을 분석해 출발 전 준비물을 생성하고 체크리스트에 추가',
+            inputSchema: { type: 'object', properties: { schedule_text: { type: 'string' }, target_time: { type: 'string' } }, required: ['schedule_text'] }
+          },
+          {
+            name: 'get_departure_checklist',
+            description: '스마트워치·수업 알리미 아침 팝업용 미완료/필수/전체 준비물 조회',
+            inputSchema: { type: 'object', properties: { filter: { type: 'string', enum: ['todo', 'must', 'all', 'daily'] } } }
+          },
+          {
+            name: 'mark_items_packed',
+            description: '특정 항목 또는 전체 항목을 챙김 완료로 표기',
+            inputSchema: { type: 'object', properties: { ids: { type: 'array', items: { type: 'string' } }, mark_all: { type: 'boolean' } } }
+          }
+        ]
+      };
+    }
+    if (view === 'example') {
+      return {
+        call: 'generate_packing_list',
+        input: { schedule_text: '오늘 마트에 장보고 산을 올라간다', target_time: state.settings.departTime },
+        output: {
+          title: '마트 장보기 + 산 코스',
+          items: [
+            { name: '음식물·일반 쓰레기 봉지 준비하기', category: 'ai', priority: 'must', note: '장본 뒤 남은 포장·껍질 정리' },
+            { name: '접이식 장바구니(에코백)', category: 'ai', priority: 'must', note: '마트 봉투 유료 대비' },
+            { name: '생수 500ml 이상 & 에너지 간식', category: 'ai', priority: 'must', note: '수분·당 보충' }
+          ],
+          morning_popup: { enabled: true, cta: '전부 챙겼어요! 출발하기', snooze_minutes: 5 }
+        }
+      };
+    }
+    if (view === 'plugin') {
+      return {
+        global_api: 'window.ChaengyeojwoPlugin',
+        methods: [
+          'getState() -> current checklist & schedules JSON',
+          'generateFromText(text) -> returns extracted items + timeHint',
+          'importPayload(jsonObj) -> merges items & schedules safely',
+          'openMorningPopup() -> triggers 수업 알리미 interstitial modal',
+          'markAllPacked() -> marks all packed + chime',
+          'exportMarkdown() -> returns Apple Reminders compatible checklist'
+        ]
+      };
+    }
+    return {
+      app: 'chaengyeojwo-travel-web',
+      version: '2.0.0',
+      trip_name: state.settings.tripName,
+      synced_at: new Date().toISOString(),
+      depart_time: state.settings.departTime,
+      morning_popup_enabled: state.settings.morningPopupEnabled,
+      auto_daily_reset: state.settings.autoDailyReset,
+      summary: {
+        total: state.items.length,
+        done: state.items.filter(i => i.checked).length,
+        remaining: state.items.filter(i => !i.checked).length,
+        must_remaining: state.items.filter(i => i.priority === 'must' && !i.checked).length
+      },
+      items: state.items,
+      schedules: state.schedules
+    };
+  }
+
+  function exportMarkdown() {
+    const lines = ['# 챙겨줘 — ' + (state.settings.tripName || '여행') + ' (' + todayStr() + ')', ''];
+    state.items.forEach(i => {
+      lines.push('- [' + (i.checked ? 'x' : ' ') + '] ' + (i.priority === 'must' ? '[필수] ' : '') + i.name + (i.note ? ' — ' + i.note : ''));
+    });
+    return lines.join('\n');
+  }
+
+  function downloadFile(filename, content, mime) {
+    try {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(filename + ' 저장을 시작했어요.');
+    } catch (e) {
+      showToast('파일 저장에 실패했어요. 복사 버튼을 이용해 주세요.');
+    }
+  }
+
+  function renderMcp() {
+    const view = state.mcpView || 'state';
+    document.querySelectorAll('[data-mcp-view]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.mcpView === view);
+    });
+    document.getElementById('mcpCodeBox').textContent = JSON.stringify(getMcpPayload(view), null, 2);
+  }
+
+  function syncSettingsUI() {
+    document.getElementById('departTimeInput').value = state.settings.departTime || '08:30';
+    document.getElementById('tripNameInput').value = state.settings.tripName || '오늘의 외출';
+    document.getElementById('toggleMorningPopup').checked = !!state.settings.morningPopupEnabled;
+    document.getElementById('toggleDailyReset').checked = !!state.settings.autoDailyReset;
+  }
+
+  function openMorningModal() {
+    renderMorningModalList();
+    document.getElementById('morningModal').classList.add('open');
+  }
+
+  function closeMorningModal() {
+    document.getElementById('morningModal').classList.remove('open');
+  }
+
+  function renderMorningModalList() {
+    const listEl = document.getElementById('morningModalList');
+    const unchecked = state.items.filter(i => !i.checked);
+    document.getElementById('morningModalSub').textContent = unchecked.length > 0
+      ? '남은 물품 ' + unchecked.length + '개 — 호텔 문 나서기 전 탭해서 체크하세요.'
+      : '모든 준비물이 체크되었습니다! 즐거운 하루 보내세요.';
+
+    const ordered = [...state.items].sort((a, b) => {
+      if (a.checked !== b.checked) return Number(a.checked) - Number(b.checked);
+      return (b.priority === 'must') - (a.priority === 'must');
+    });
+    listEl.innerHTML = ordered.map(item => {
+      return '<div class="item-row ' + (item.priority === 'must' ? 'must ' : '') + (item.checked ? 'checked' : '') + '">' +
+        '<button type="button" class="check-btn" data-modal-toggle="' + escapeHtml(item.id) + '">' +
+          (item.checked ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : '') +
+        '</button>' +
+        '<div class="item-body" data-modal-toggle="' + escapeHtml(item.id) + '">' +
+          '<div class="item-name">' + escapeHtml(item.name) + '</div>' +
+          (item.note ? '<div class="item-meta"><span>' + escapeHtml(item.note) + '</span></div>' : '') +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function startSnooze(minutes) {
+    clearSnooze();
+    const target = Date.now() + minutes * 60 * 1000;
+    const banner = document.getElementById('snoozeBanner');
+    const txt = document.getElementById('snoozeBannerText');
+    banner.classList.add('show');
+    const tick = () => {
+      const sec = Math.max(0, Math.round((target - Date.now()) / 1000));
+      const m = Math.floor(sec / 60);
+      const s = String(sec % 60).padStart(2, '0');
+      txt.textContent = m + ':' + s + ' 뒤 출발 전 체크 팝업이 다시 열립니다.';
+    };
+    tick();
+    snoozeInterval = setInterval(tick, 1000);
+    snoozeTimer = setTimeout(() => {
+      clearSnooze();
+      playChime();
+      openMorningModal();
+    }, minutes * 60 * 1000);
+    closeMorningModal();
+    showToast(minutes + '분 뒤 다시 알려드릴게요.');
+  }
+
+  function clearSnooze() {
+    clearTimeout(snoozeTimer);
+    clearInterval(snoozeInterval);
+    document.getElementById('snoozeBanner').classList.remove('show');
+  }
+
+  function toggleItem(id) {
+    const item = state.items.find(i => i.id === id);
+    if (!item) return;
+    item.checked = !item.checked;
+    saveState();
+    renderAll();
+    if (document.getElementById('morningModal').classList.contains('open')) renderMorningModalList();
+  }
+
+  function openEditModal(id) {
+    const item = state.items.find(i => i.id === id);
+    if (!item) return;
+    document.getElementById('editItemId').value = item.id;
+    document.getElementById('editItemName').value = item.name;
+    document.getElementById('editItemNote').value = item.note || '';
+    document.getElementById('editItemCategory').value = item.category;
+    document.getElementById('editItemPriority').value = item.priority || 'normal';
+    document.getElementById('editModal').classList.add('open');
+  }
+
+  function deleteItem(id) {
+    state.items = state.items.filter(i => i.id !== id);
+    saveState();
+    renderAll();
+    showToast('항목을 삭제했어요.');
+  }
+
+  function markAllPacked() {
+    state.items.forEach(i => { i.checked = true; });
+    clearSnooze();
+    saveState();
+    renderAll();
+    if (document.getElementById('morningModal').classList.contains('open')) renderMorningModalList();
+    playChime();
+    showToast('전부 챙겼어요! 이제 출발하세요.');
+  }
+
+  function playChime() {
+    try {
+      if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      [523.25, 659.25, 783.99].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.08, ctx.currentTime + idx * 0.09);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.09 + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + idx * 0.09);
+        osc.stop(ctx.currentTime + idx * 0.09 + 0.26);
+      });
+    } catch (e) {
+      // ignore audio errors
+    }
+  }
+
+  function copyText(text, okMsg) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => showToast(okMsg)).catch(() => fallbackCopy(text, okMsg));
+    } else {
+      fallbackCopy(text, okMsg);
+    }
+  }
+
+  function fallbackCopy(text, okMsg) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      showToast(okMsg);
+    } catch (e) {
+      showToast('복사에 실패했어요. 직접 선택해 복사해주세요.');
+    }
+  }
+
+  function switchTab(tabName) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + tabName).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function renderAiPreview(promptText) {
+    const area = document.getElementById('aiPreviewArea');
+    const result = generateAiSuggestions(promptText);
+    if (!result.items || result.items.length === 0) { area.style.display = 'none'; return; }
+    lastAiSuggestions = result.items;
+    lastAiSuggestions._timeHint = result.timeHint;
+    const tagLine = result.tags.length > 0 ? result.tags.join(' + ') : '맞춤 분석';
+    area.style.display = 'block';
+    area.innerHTML = '<div class="ai-preview-box">' +
+      '<div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">' +
+        '<strong style="font-size:13px; color:#1e40af;">감지된 일정: ' + escapeHtml(tagLine) + ' (' + escapeHtml(result.timeHint) + ')</strong>' +
+        '<span class="pill pill-blue">' + result.items.length + '개 추천</span>' +
+      '</div>' +
+      '<div style="display:flex; flex-wrap:wrap; gap:6px;">' +
+        result.items.map((it, idx) =>
+          '<label class="ai-chip"><input type="checkbox" data-ai-idx="' + idx + '" ' + (it.selected ? 'checked' : '') + ' />' +
+          '<span>' + (it.priority === 'must' ? '[필수] ' : '') + escapeHtml(it.name) + '</span></label>'
+        ).join('') +
+      '</div>' +
+      '<button type="button" class="btn btn-primary btn-sm" id="btnAddAiItems">선택한 항목 오늘 체크 & 일정에 추가</button>' +
+    '</div>';
+  }
+
+  function importPayload(parsed) {
+    let count = 0;
+    if (Array.isArray(parsed.items)) {
+      parsed.items.forEach(it => {
+        if (it && it.name && !state.items.some(x => x.name === it.name)) {
+          state.items.unshift({
+            id: uid('mcp'),
+            name: String(it.name),
+            category: ['daily', 'schedule', 'ai'].includes(it.category) ? it.category : 'ai',
+            priority: it.priority === 'must' ? 'must' : 'normal',
+            checked: !!it.checked,
+            note: it.note ? String(it.note) : 'MCP 동기화'
+          });
+          count++;
+        }
+      });
+    }
+    if (Array.isArray(parsed.schedules)) {
+      parsed.schedules.forEach(sc => {
+        if (sc && sc.title) {
+          state.schedules.unshift({
+            id: uid('s'),
+            time: sc.time || '오늘',
+            title: String(sc.title),
+            items: Array.isArray(sc.items) ? sc.items.map(String) : []
+          });
+        }
+      });
+    }
+    saveState();
+    renderAll();
+    return count;
+  }
+
+  // Merge-ready global Plugin API for everytime-reminder-web
+  window.ChaengyeojwoPlugin = {
+    version: '2.0.0',
+    getState: () => getMcpPayload('state'),
+    generateFromText: generateAiSuggestions,
+    importPayload,
+    openMorningPopup: openMorningModal,
+    markAllPacked,
+    exportMarkdown
+  };
+
+  // Event bindings
+  document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+  document.getElementById('btnQuickWatch').addEventListener('click', () => switchTab('watch'));
+  document.getElementById('btnQuickPopup').addEventListener('click', openMorningModal);
+  document.getElementById('btnPreviewAdFromMcp').addEventListener('click', openMorningModal);
+  document.getElementById('btnModalClose').addEventListener('click', closeMorningModal);
+  document.getElementById('btnModalSnooze').addEventListener('click', () => startSnooze(5));
+  document.getElementById('btnCancelSnooze').addEventListener('click', clearSnooze);
+  document.getElementById('btnModalMarkAll').addEventListener('click', () => { markAllPacked(); closeMorningModal(); });
+  document.getElementById('morningModal').addEventListener('click', e => { if (e.target.id === 'morningModal') closeMorningModal(); });
+  document.getElementById('editModal').addEventListener('click', e => { if (e.target.id === 'editModal') document.getElementById('editModal').classList.remove('open'); });
+  document.getElementById('btnCloseEdit').addEventListener('click', () => document.getElementById('editModal').classList.remove('open'));
+
+  document.getElementById('btnMarkAll').addEventListener('click', markAllPacked);
+  document.getElementById('btnWatchDoneAll').addEventListener('click', markAllPacked);
+
+  document.getElementById('btnResetToday').addEventListener('click', () => {
+    state.items.forEach(i => { i.checked = false; });
+    saveState();
+    renderAll();
+    showToast('오늘 체크를 모두 초기화했어요.');
+  });
+
+  document.getElementById('quickAddForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const input = document.getElementById('newItemName');
+    const name = input.value.trim();
+    const category = document.getElementById('newItemCategory').value;
+    const priority = document.getElementById('newItemPriority').value;
+    if (!name) return;
+    state.items.unshift({ id: uid('i'), name, category, priority, checked: false, note: '직접 추가' });
+    input.value = '';
+    saveState();
+    renderAll();
+    showToast('추가됨: ' + name);
+  });
+
+  document.getElementById('searchInput').addEventListener('input', e => {
+    state.search = e.target.value;
+    renderChecklist();
+  });
+
+  document.getElementById('filterRow').addEventListener('click', e => {
+    const btn = e.target.closest('[data-filter]');
+    if (!btn) return;
+    state.filter = btn.dataset.filter;
+    saveState();
+    renderChecklist();
+  });
+
+  document.getElementById('checklistContainer').addEventListener('click', e => {
+    const del = e.target.closest('[data-delete]');
+    if (del) { deleteItem(del.dataset.delete); return; }
+    const ed = e.target.closest('[data-edit]');
+    if (ed) { openEditModal(ed.dataset.edit); return; }
+    const tog = e.target.closest('[data-toggle]');
+    if (tog) toggleItem(tog.dataset.toggle);
+  });
+
+  document.getElementById('editItemForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const id = document.getElementById('editItemId').value;
+    const item = state.items.find(i => i.id === id);
+    if (!item) return;
+    item.name = document.getElementById('editItemName').value.trim() || item.name;
+    item.note = document.getElementById('editItemNote').value.trim();
+    item.category = document.getElementById('editItemCategory').value;
+    item.priority = document.getElementById('editItemPriority').value;
+    document.getElementById('editModal').classList.remove('open');
+    saveState();
+    renderAll();
+    showToast('준비물을 수정했어요.');
+  });
+
+  document.getElementById('morningModalList').addEventListener('click', e => {
+    const tog = e.target.closest('[data-modal-toggle]');
+    if (tog) toggleItem(tog.dataset.modalToggle);
+  });
+
+  document.getElementById('watchList').addEventListener('click', e => {
+    const btn = e.target.closest('[data-watch-toggle]');
+    if (btn) toggleItem(btn.dataset.watchToggle);
+  });
+
+  document.getElementById('watchFilterTabs').addEventListener('click', e => {
+    const btn = e.target.closest('[data-wtab]');
+    if (!btn) return;
+    state.settings.watchFilter = btn.dataset.wtab;
+    saveState();
+    renderWatch();
+  });
+
+  document.querySelectorAll('[data-sample]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.getElementById('aiPromptInput').value = btn.dataset.sample;
+      renderAiPreview(btn.dataset.sample);
+    });
+  });
+
+  document.getElementById('btnGenerateAI').addEventListener('click', () => {
+    const text = document.getElementById('aiPromptInput').value.trim();
+    if (!text) { showToast('일정 내용을 먼저 입력해 주세요.'); return; }
+    renderAiPreview(text);
+  });
+
+  document.getElementById('btnClearAI').addEventListener('click', () => {
+    document.getElementById('aiPromptInput').value = '';
+    document.getElementById('aiPreviewArea').style.display = 'none';
+    lastAiSuggestions = [];
+  });
+
+  document.getElementById('aiPreviewArea').addEventListener('change', e => {
+    if (e.target.dataset.aiIdx !== undefined) {
+      const idx = Number(e.target.dataset.aiIdx);
+      if (lastAiSuggestions[idx]) lastAiSuggestions[idx].selected = e.target.checked;
+    }
+  });
+
+  document.getElementById('aiPreviewArea').addEventListener('click', e => {
+    if (e.target.id === 'btnAddAiItems') {
+      const selected = lastAiSuggestions.filter(i => i.selected);
+      if (selected.length === 0) { showToast('추가할 항목을 1개 이상 선택해 주세요.'); return; }
+      const promptTitle = (document.getElementById('aiPromptInput').value.trim() || 'AI 일정').slice(0, 24);
+      const schId = uid('s');
+      let addedCount = 0;
+      const existingNames = new Set(state.items.map(i => i.name));
+      selected.forEach(item => {
+        if (!existingNames.has(item.name)) {
+          state.items.unshift({
+            id: uid('ai'),
+            name: item.name,
+            category: 'ai',
+            priority: item.priority || 'normal',
+            checked: false,
+            note: item.note,
+            scheduleId: schId
+          });
+          addedCount++;
+        }
+      });
+      state.schedules.unshift({
+        id: schId,
+        time: lastAiSuggestions._timeHint || state.settings.departTime || '08:30',
+        title: promptTitle,
+        items: selected.map(s => s.name)
+      });
+      saveState();
+      renderAll();
+      showToast('AI 준비물 ' + addedCount + '개를 추가했어요!');
+      switchTab('today');
+    }
+  });
+
+  document.getElementById('btnAddScheduleToggle').addEventListener('click', () => {
+    const f = document.getElementById('addScheduleForm');
+    f.style.display = f.style.display === 'none' ? 'block' : 'none';
+  });
+  document.getElementById('btnCancelSchedule').addEventListener('click', () => {
+    document.getElementById('addScheduleForm').style.display = 'none';
+  });
+  document.getElementById('addScheduleForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const time = document.getElementById('schTime').value.trim() || '오늘';
+    const title = document.getElementById('schTitle').value.trim();
+    const rawItems = document.getElementById('schItems').value.trim();
+    if (!title) return;
+    const itemNames = rawItems ? rawItems.split(',').map(s => s.trim()).filter(Boolean) : [];
+    const schId = uid('s');
+    state.schedules.unshift({ id: schId, time, title, items: itemNames });
+    itemNames.forEach(name => {
+      if (!state.items.some(i => i.name === name)) {
+        state.items.unshift({ id: uid('sc'), name, category: 'schedule', priority: 'normal', checked: false, note: title, scheduleId: schId });
+      }
+    });
+    e.target.reset();
+    e.target.style.display = 'none';
+    saveState();
+    renderAll();
+    showToast('일정 "' + title + '"을 저장했어요.');
+  });
+
+  document.getElementById('scheduleList').addEventListener('click', e => {
+    const del = e.target.closest('[data-delete-schedule]');
+    if (del) {
+      state.schedules = state.schedules.filter(s => s.id !== del.dataset.deleteSchedule);
+      saveState();
+      renderSchedules();
+      renderMcp();
+      showToast('일정을 삭제했어요.');
+      return;
+    }
+    const btn = e.target.closest('[data-apply-schedule]');
+    if (!btn) return;
+    const sch = state.schedules.find(s => s.id === btn.dataset.applySchedule);
+    if (!sch) return;
+    let added = 0;
+    (sch.items || []).forEach(name => {
+      if (!state.items.some(i => i.name === name)) {
+        state.items.unshift({ id: uid('sc'), name, category: 'schedule', priority: 'normal', checked: false, note: sch.title, scheduleId: sch.id });
+        added++;
+      }
+    });
+    saveState();
+    renderAll();
+    showToast(added > 0 ? sch.title + ' 항목 ' + added + '개를 담았어요.' : '이미 체크리스트에 모두 들어 있어요.');
+    switchTab('today');
+  });
+
+  document.getElementById('watchShapeSquare').addEventListener('click', () => { state.settings.watchShape = 'square'; saveState(); renderWatch(); });
+  document.getElementById('watchShapeRound').addEventListener('click', () => { state.settings.watchShape = 'round'; saveState(); renderWatch(); });
+  document.getElementById('departTimeInput').addEventListener('change', e => {
+    state.settings.departTime = e.target.value || '08:30';
+    saveState(); renderProgress(); renderMcp();
+    showToast('출발 팝업 시각을 ' + state.settings.departTime + '로 저장했어요.');
+  });
+  document.getElementById('tripNameInput').addEventListener('input', e => {
+    state.settings.tripName = e.target.value.trim() || '여행';
+    saveState(); renderProgress(); renderMcp();
+  });
+  document.getElementById('toggleMorningPopup').addEventListener('change', e => {
+    state.settings.morningPopupEnabled = e.target.checked;
+    saveState(); renderMcp();
+    showToast(e.target.checked ? '아침 팝업 자동 표시를 켰어요.' : '아침 팝업 자동 표시를 껐어요.');
+  });
+  document.getElementById('toggleDailyReset').addEventListener('change', e => {
+    state.settings.autoDailyReset = e.target.checked;
+    saveState(); renderMcp();
+    showToast(e.target.checked ? '매일 자동 초기화를 켰어요.' : '매일 자동 초기화를 껐어요.');
+  });
+
+  document.getElementById('btnSimulateAlarm').addEventListener('click', () => {
+    playChime();
+    openMorningModal();
+    showToast('호텔 출발 알림 시뮬레이션 실행!');
+  });
+  document.getElementById('btnCopyWatchJson').addEventListener('click', () => {
+    const watchPayload = {
+      trip: state.settings.tripName,
+      depart_time: state.settings.departTime,
+      todo: state.items.filter(i => !i.checked).map(i => i.name),
+      done_count: state.items.filter(i => i.checked).length,
+      total_count: state.items.length
+    };
+    copyText(JSON.stringify(watchPayload, null, 2), '워치 동기화 JSON을 복사했어요.');
+  });
+  document.getElementById('btnCopyWatchMd').addEventListener('click', () => {
+    copyText(exportMarkdown(), '미리알림용 체크리스트를 복사했어요.');
+  });
+  document.getElementById('btnRequestNotif').addEventListener('click', () => {
+    try {
+      if (!('Notification' in window)) {
+        showToast('이 환경에서는 시스템 알림 대신 인앱 팝업을 사용해요.');
+        return;
+      }
+      if (Notification.permission === 'granted') {
+        new Notification('챙겨줘 — 출발 전 체크', { body: '남은 준비물 ' + state.items.filter(i => !i.checked).length + '개를 확인하세요!' });
+        showToast('테스트 알림을 보냈어요.');
+      } else {
+        Notification.requestPermission().then(p => {
+          if (p === 'granted') {
+            new Notification('챙겨줘 알림 켜짐', { body: '매일 아침 호텔 나가기 전 준비물을 알려드려요.' });
+            showToast('브라우저 알림이 허용되었어요.');
+          } else {
+            showToast('알림 권한이 차단되어 인앱 팝업으로 동작해요.');
+          }
+        }).catch(() => showToast('알림 권한 요청이 지원되지 않아요.'));
+      }
+    } catch (e) {
+      showToast('알림 API가 제한되어 인앱 팝업으로 대체해요.');
+    }
+  });
+
+  document.querySelectorAll('[data-mcp-view]').forEach(btn => {
+    btn.addEventListener('click', () => { state.mcpView = btn.dataset.mcpView; renderMcp(); });
+  });
+  document.getElementById('btnCopyMcp').addEventListener('click', () => {
+    copyText(JSON.stringify(getMcpPayload(state.mcpView), null, 2), 'JSON을 클립보드에 복사했어요.');
+  });
+  document.getElementById('btnDownloadJson').addEventListener('click', () => {
+    downloadFile('chaengyeojwo_' + todayStr() + '.json', JSON.stringify(getMcpPayload('state'), null, 2), 'application/json');
+  });
+  document.getElementById('btnDownloadMd').addEventListener('click', () => {
+    downloadFile('chaengyeojwo_' + todayStr() + '.md', exportMarkdown(), 'text/markdown');
+  });
+
+  document.getElementById('btnImportJson').addEventListener('click', () => {
+    const raw = document.getElementById('importJsonInput').value.trim();
+    if (!raw) { showToast('붙여넣을 JSON이 비어 있어요.'); return; }
+    try {
+      const count = importPayload(JSON.parse(raw));
+      document.getElementById('importJsonInput').value = '';
+      showToast('MCP 데이터 병합 완료 (' + count + '개 항목 추가)');
+    } catch (e) {
+      showToast('JSON 형식이 올바르지 않아요.');
+    }
+  });
+
+  document.getElementById('btnFactoryReset').addEventListener('click', () => {
+    state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    saveState();
+    renderAll();
+    showToast('기본 여행 체크리스트로 복구했어요.');
+  });
+
+  // Initial render
+  renderAll();
+})();
+</script>
+</body>
+</html>
+
