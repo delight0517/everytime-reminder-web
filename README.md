@@ -29,3 +29,18 @@ npm start
 scripts/build.mjs가 HTML과 공개 자산을 포함하는 dist/server/index.js를 생성합니다. Worker의 기본 export는 fetch 핸들러입니다. Sites 배포 시 .openai/hosting.json에 프로젝트 ID와 mcp 기능을 지정합니다. 저장소와 배포 소스의 변경은 함께 관리하세요.
 
 Sites 관리형 연결은 /mcp를 사용합니다. 공개 사용자 지정 MCP 연결에는 /api/mcp를 사용하세요. 공개 엔드포인트는 인증 없이 제공된 입력만 처리합니다.
+
+## 블루클라우드
+Google OAuth 웹 애플리케이션의 승인된 리디렉션 URI는
+`https://chaengyeojwo-reminder.f123123ff.chatgpt.site/auth/google/callback`입니다.
+서버 환경에 GOOGLE_CLIENT_ID와 GOOGLE_CLIENT_SECRET을 설정해야 로그인이 활성화됩니다.
+PUBLIC_ORIGIN은 공개 사이트의 HTTPS origin으로 설정합니다.
+VAPID_PUBLIC_KEY와 비밀 VAPID_PRIVATE_JWK는 Web Push 서명에 사용합니다.
+SCHEDULER_ENABLED=true는 승인된 운영 계정의 dispatch_due_reminders 호출 작업을
+설정한 뒤에만 활성화합니다. DISPATCH_OWNER_EMAIL은 해당 사이트 소유자의 검증된 이메일입니다.
+
+사용자별 준비물과 리마인더는 D1에 저장됩니다. 동기화는 사용자가 저장 또는 불러오기를 선택할 때만 실행합니다.
+로그인 세션은 HttpOnly 쿠키를 사용합니다. Google 토큰은 저장하지 않습니다.
+브라우저 푸시는 기기별 권한과 구독이 필요하며 전달 시각은 예약 작업 주기와 브라우저 정책에 따라 달라집니다.
+
+현재 Sites 예약 작업은 매시간 실행됩니다. 알림은 최대 약 1시간 지연될 수 있습니다. 운영 계정으로 MCP 발송 도구를 호출할 수 있는지는 첫 예약 실행에서 확인해야 합니다.
