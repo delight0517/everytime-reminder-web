@@ -1,0 +1,39 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0f172a"><link rel="manifest" href="./manifest.webmanifest"><title>블루클라우드 · 챙겨줘</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f9;color:#0f172a;font:16px/1.55 system-ui,sans-serif}main{max-width:680px;margin:auto;padding:22px 16px 50px}header{background:#102346;color:white;padding:24px 20px;border-radius:20px}h1,h2{line-height:1.25;margin:0 0 10px}h2{font-size:20px}section{background:white;border:1px solid #dbe3ef;border-radius:16px;margin:14px 0;padding:18px}button,.btn{display:inline-block;background:#1d4ed8;color:white;border:0;border-radius:10px;padding:10px 14px;font:inherit;text-decoration:none;cursor:pointer;margin:4px 4px 4px 0}button.secondary,.btn.secondary{background:#e2e8f0;color:#0f172a}button:disabled{opacity:.5;cursor:default}input{width:100%;padding:11px;border:1px solid #94a3b8;border-radius:9px;font:inherit;margin:5px 0 10px}a{color:#1d4ed8}.muted{font-size:14px;color:#475569}.status{padding:10px;background:#dbeafe;border-radius:10px;overflow-wrap:anywhere}li{margin:8px 0}ul{padding-left:22px}[hidden]{display:none!important}
+</style></head><body><main>
+<p><a href="./">챙겨줘로 돌아가기</a></p>
+<header><h1>☁ 블루클라우드</h1><div>내 계정, 준비물 보관, 리마인더</div></header>
+<section><h2>내 계정</h2><p id="account">계정 상태 확인 중…</p>
+<a id="login" class="btn" href="/auth/google/start" hidden>Google로 가입 / 로그인</a>
+<button id="logout" class="secondary" hidden>로그아웃</button><p class="muted">로그인 없이 기기별 임시 계정이 생성됩니다. 30일 동안 사용하지 않으면 서버의 임시 계정과 저장 데이터가 삭제됩니다. Google 연결 시 기존 계정이 있다면 목록을 먼저 저장하거나 내보내세요.</p></section>
+<section id="sync" hidden><h2>준비물 보관</h2><p class="muted">저장과 불러오기를 누를 때만 기기와 클라우드 사이에 목록을 전송합니다.</p>
+<button id="upload">이 기기 목록 저장</button><button id="download" class="secondary">클라우드에서 불러오기</button></section>
+<section id="push" hidden><h2>기기 알림</h2><p class="muted">알림 권한을 허용한 기기에 리마인더를 보냅니다. iPhone은 홈 화면에 추가한 웹앱에서 알림을 설정해야 할 수 있습니다.</p>
+<button id="enable">이 기기 알림 켜기</button><button id="disable" class="secondary">이 기기 알림 끄기</button><button id="test" class="secondary">테스트 알림 보내기</button></section>
+<section id="reminders" hidden><h2>리마인더 예약</h2><form id="form"><label>알림 내용<input id="title" required maxlength="200" placeholder="예: 수업 준비물 챙기기"></label><label>날짜와 시간<input id="due" type="datetime-local" required></label><button>예약하기</button></form><p class="muted">시간은 이 기기의 시간대로 입력합니다. 서버가 매시간 정각에 예약을 확인하므로 최대 약 1시간 늦게 알림이 올 수 있어요.</p><ul id="list"></ul></section>
+<p id="status" class="status" role="status" aria-live="polite">준비 중…</p>
+<script src="./guest.js"></script>
+<script>
+const $=id=>document.getElementById(id);let config={},user=null,version=0,registration=null;
+const status=m=>$('status').textContent=m;
+async function api(path,method='GET',body){const r=await fetch('/api/bluecloud/'+path,{method,credentials:'same-origin',cache:'no-store',...(body===undefined?{}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})});let j;try{j=await r.json()}catch{throw Error('서버 응답 오류')}if(!r.ok)throw Error(j.error||'요청 실패');return j}
+const run=fn=>async e=>{e?.preventDefault();try{await fn(e)}catch(err){status(err.message||'오류가 발생했어요.')}};
+async function refresh(){config=await api('config');try{user=await window.BlueCloudGuest.ensure()}catch{user=null}
+$('login').hidden=!!user&&user.kind!=='guest';$('logout').hidden=!user||user.kind==='guest';for(const id of ['sync','push','reminders'])$(id).hidden=!user;
+$('account').textContent=user?(user.kind==='guest'?'임시 계정 '+user.id.slice(0,8)+' · 30일 미사용 시 삭제':user.email):'계정 연결에 실패했어요. 기기에서 계속 사용할 수 있어요.';
+if(!config.googleReady){$('login').hidden=true;}
+if(user){version=(await api('state')).version;await list();if(!config.schedulerReady)status('예약 발송 설정이 아직 완료되지 않았어요.');}
+status(new URLSearchParams(location.search).has('error')?'Google 로그인 설정 또는 인증을 확인해 주세요.':user?'계정 연결 완료':'기기에서 계속 사용할 수 있어요.');}
+async function list(){const r=await api('reminders');$('list').replaceChildren();for(const x of r.reminders){const li=document.createElement('li');li.textContent=new Date(x.due_at*1000).toLocaleString()+' · '+x.title+' · '+({pending:'대기',sent:'발송',cancelled:'취소'}[x.status]||x.status);if(x.status==='pending'){const b=document.createElement('button');b.className='secondary';b.textContent='취소';b.onclick=run(async()=>{await api('reminders/'+encodeURIComponent(x.id),'DELETE');await list();status('예약을 취소했어요.')});li.append(b)}$('list').append(li)}}
+$('logout').onclick=run(async()=>{if('serviceWorker'in navigator&&'PushManager'in window){const reg=await navigator.serviceWorker.getRegistration('./');const sub=await reg?.pushManager.getSubscription();if(sub){await api('subscription','DELETE',{endpoint:sub.endpoint});await sub.unsubscribe()}}await api('logout','POST');location.reload()});
+$('upload').onclick=run(async()=>{const raw=localStorage.getItem('chaengyeojwo_travel_web_v2');if(!raw)throw Error('이 기기에 저장된 준비물이 없어요.');if(!confirm('현재 기기의 목록으로 클라우드 목록을 저장할까요?'))return;const r=await api('state','PUT',{state:JSON.parse(raw),version});version=r.version;status('클라우드에 저장했어요.')});
+$('download').onclick=run(async()=>{const r=await api('state');version=r.version;if(!r.state)throw Error('클라우드에 저장된 목록이 없어요.');if(!confirm('이 기기의 목록을 클라우드 목록으로 교체할까요? 기존 목록은 백업합니다.'))return;const old=localStorage.getItem('chaengyeojwo_travel_web_v2');if(old)localStorage.setItem('bluecloud_previous_state',old);localStorage.setItem('chaengyeojwo_travel_web_v2',JSON.stringify(r.state));status('불러왔어요. 챙겨줘로 돌아가면 적용됩니다.')});
+async function sw(){if(!('serviceWorker'in navigator)||!('PushManager'in window))throw Error('이 브라우저는 푸시 알림을 지원하지 않아요.');registration=await navigator.serviceWorker.register('./sw.js');return await navigator.serviceWorker.ready}
+function keyBytes(s){const v=s.replace(/-/g,'+').replace(/_/g,'/');return Uint8Array.from(atob(v),c=>c.charCodeAt(0))}
+$('enable').onclick=run(async()=>{if(!('Notification'in window)||!('PushManager'in window))throw Error('이 브라우저는 푸시 알림을 지원하지 않아요.');if(!config.pushReady)throw Error('푸시 서버 설정이 필요해요.');const permission=await Notification.requestPermission();if(permission!=='granted')throw Error('알림 권한을 허용해 주세요.');const reg=await sw();const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(config.vapidPublicKey)});await api('subscription','POST',{subscription:sub.toJSON()});status('이 기기 알림을 켰어요.')});
+$('disable').onclick=run(async()=>{const reg=await sw();const sub=await reg.pushManager.getSubscription();if(sub){await api('subscription','DELETE',{endpoint:sub.endpoint});await sub.unsubscribe()}status('이 기기 알림을 껐어요.')});
+$('test').onclick=run(async()=>{const r=await api('test-push','POST');status(r.sent?'테스트 알림 '+r.sent+'개 발송 요청 성공':'발송되지 않았어요. 이 기기 알림을 먼저 켜 주세요.')});
+$('form').onsubmit=run(async()=>{const d=new Date($('due').value);if(!Number.isFinite(d.getTime()))throw Error('시간을 확인하세요.');await api('reminders','POST',{title:$('title').value,due_at:Math.floor(d.getTime()/1000)});$('form').reset();await list();status('리마인더를 예약했어요.')});
+refresh().catch(e=>status(e.message));
+</script></main></body></html>
