@@ -43,7 +43,8 @@ details{margin-top:12px}summary{cursor:pointer;color:#bfdbfe} [hidden]{display:n
 <form id="routeForm">
 <label for="origin">출발지</label><input id="origin" placeholder="현재 카페 이름 또는 역">
 <div class="row"><button type="button" class="secondary" id="locate">현재 위치 사용</button></div>
-<small id="locationStatus" role="status">위치 사용은 선택 사항이에요.</small>
+<small id="locationStatus" role="status">지금 있는 역이나 장소를 입력하거나 현재 위치를 사용하세요.</small>
+<div class="row"><button type="button" class="secondary" id="nearStorage">현재 위치 근처 짐 보관 찾기</button></div>
 <label for="visit">방문할 곳</label><input id="visit" placeholder="전시장·식당·학교 이름">
 <label for="end">최종 목적지</label><input id="end" placeholder="예: 부산역 (선택)">
 <div class="row">
@@ -103,7 +104,28 @@ details{margin-top:12px}summary{cursor:pointer;color:#bfdbfe} [hidden]{display:n
 const $=id=>document.getElementById(id);
 const fields=['origin','visit','end','mode','budget','bags','size','deadline'];
 const key='classReminderTravelPlanV1';
-let coordinate='', candidates=[];
+let coordinate='', candidates=[], locationRequest=0;
+function currentOrigin(){return coordinate||value('origin')}
+function setOrigin(place){
+ locationRequest++;coordinate='';$('origin').value=place;
+ $('storageLinks').replaceChildren();$('linksSection').hidden=true;
+ $('locationStatus').textContent=place?'직접 입력한 현재 위치를 사용해요.':'현재 위치를 입력하거나 위치 사용을 눌러 주세요.';
+}
+function currentPlaceFromQuestion(q){
+ // Only explicit statements of present location may replace the origin.
+ const matches=[...q.matchAll(/(?:지금|현재)\s*(?:우리|나는|난|저는|제가|저희는|우리는|여기는|여기)?\s*([가-힣A-Za-z0-9·]+(?:역|공항|터미널|카페))(?:이야|야|예요|이에요|입니다|인데|에\s*(?:있|왔)|에서|이고|[,.!]|$)/g)];
+ if(!matches.length)return '';
+ const last=matches[matches.length-1];
+ const correction=q.slice(last.index+last[0].length).match(/^\s*[,，]\s*([가-힣A-Za-z0-9·]+역)\s*(?:[,.!]|$)/);
+ return correction?correction[1]:last[1];
+}
+function nearStorage(){
+ const from=currentOrigin();
+ const url=search(from?from+' 물품보관함':'물품보관함 near me');
+ const a=mapLink('현재 위치 주변 짐 보관 검색',url);
+ $('storageLinks').replaceChildren(a);
+ $('storageBlock').hidden=false;$('linksSection').hidden=false;
+}
 function value(id){return String($(id).value).trim()}
 function num(id){return value(id)===''?null:Number(value(id))}
 function element(tag,txt,cls){const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e}
@@ -112,7 +134,7 @@ function directions(from,to,mode){const p=new URLSearchParams({api:'1',destinati
 function search(q){return 'https://www.google.com/maps/search/?'+new URLSearchParams({api:'1',query:q})}
 function save(){try{if(!$('remember').checked){localStorage.removeItem(key);return}const data=Object.fromEntries(fields.map(k=>[k,k==='origin'&&coordinate?'':value(k)]));localStorage.setItem(key,JSON.stringify({data,candidates}));}catch(e){$('locationStatus').textContent='이 기기에서 저장할 수 없어요.'}}
 function showLinks(){
- const from=coordinate||value('origin'), visit=value('visit'),end=value('end'),mode=value('mode');
+ const from=currentOrigin(), visit=value('visit'),end=value('end'),mode=value('mode');
  $('routeLinks').replaceChildren();$('storageLinks').replaceChildren();$('contextLinks').replaceChildren();
  if(visit)$('routeLinks').append(mapLink('방문지 길찾기',directions(from,visit,mode)));
  if(end)$('routeLinks').append(mapLink('최종 목적지 길찾기',directions(visit||from,end,mode)));
@@ -121,7 +143,8 @@ function showLinks(){
  if(bags){
   if(visit){$('storageLinks').append(mapLink('방문지 보관 문의 검색',search(visit+' 물품보관 문의')),mapLink('방문지 주변 보관함',search(visit+' 물품보관함')))}
   if(end)$('storageLinks').append(mapLink('최종 목적지 보관함',search(end+' 물품보관함')));
-  if(from)$('storageLinks').append(mapLink('출발지 주변 보관함',search(from+' 물품보관함')));
+  if(from)$('storageLinks').append(mapLink('현재 위치 주변 보관함',search(from+' 물품보관함')));
+  else $('storageLinks').append(mapLink('내 위치 주변 보관함 검색',search('물품보관함 near me')));
  }
  if(visit){$('contextLinks').append(mapLink('공식 운영시간 검색','https://www.google.com/search?'+new URLSearchParams({q:visit+' 공식 운영시간 입장 마감'})),mapLink('주변 날씨 검색','https://www.google.com/search?'+new URLSearchParams({q:visit+' 현재 날씨 기온'})))}
  $('linksSection').hidden=false;renderChecks();save();
@@ -140,7 +163,10 @@ function parseQuestion(q){
  const from=q.match(/([가-힣A-Za-z0-9]+(?:역|카페|공항|터미널))\s*에서/);
  const via=q.match(/([가-힣A-Za-z0-9]+(?:박물관|미술관|전시장|도서관|체험관))(?:으로|로|에|까지|을|를|도|\s)/);
  const dest=q.match(/([가-힣A-Za-z0-9]+(?:역|박물관|미술관|전시장|공항|터미널))(?:으로|로|에|까지|을|를)/);
- if(from&&!value('origin'))$('origin').value=from[1];
+ const current=currentPlaceFromQuestion(q);
+ if(current)setOrigin(current);
+ else if(/지금|현재|여기서|여기 근처/.test(q))setOrigin('');
+ else if(from)setOrigin(from[1]);
  if(via&&!value('visit'))$('visit').value=via[1];
  if(dest){
   if(/가는 길|가는데|향하는|최종|까지/.test(q)){if(!value('end'))$('end').value=dest[1]}
@@ -189,11 +215,14 @@ function renderResults(){
 }
 $('questionForm').onsubmit=e=>{e.preventDefault();parseQuestion(value('question'))};
 $('routeForm').onsubmit=e=>{e.preventDefault();showLinks();$('linksSection').scrollIntoView({behavior:'smooth'})};
-$('origin').oninput=()=>{coordinate='';$('locationStatus').textContent='출발지를 직접 입력했어요.'};
+$('origin').oninput=()=>{setOrigin(value('origin'));};
+$('nearStorage').onclick=nearStorage;
 $('locate').onclick=()=>{
  if(!navigator.geolocation){$('locationStatus').textContent='이 브라우저는 위치를 지원하지 않아요.';return}
+ setOrigin('');
  $('locationStatus').textContent='위치를 확인하고 있어요.';
- navigator.geolocation.getCurrentPosition(p=>{coordinate=p.coords.latitude+','+p.coords.longitude;$('origin').value='현재 위치';$('locationStatus').textContent='현재 위치를 경로 링크에 사용해요.'},()=>{coordinate='';$('locationStatus').textContent='위치를 확인하지 못했어요. 출발지를 직접 입력해 주세요.'},{timeout:10000,maximumAge:60000});
+ const request=++locationRequest;
+ navigator.geolocation.getCurrentPosition(p=>{if(request!==locationRequest)return;coordinate=p.coords.latitude+','+p.coords.longitude;$('origin').value='현재 위치';$('locationStatus').textContent='현재 위치를 경로 링크에 사용해요.'},()=>{if(request!==locationRequest)return;coordinate='';$('origin').value='';$('locationStatus').textContent='위치를 확인하지 못했어요. 출발지를 직접 입력해 주세요.'},{timeout:10000,maximumAge:0});
 };
 $('candidateForm').onsubmit=e=>{
  e.preventDefault();candidates.push({place:value('place'),minutes:num('minutes'),stay:num('stay'),cost:num('cost'),arrival:value('arrival'),lastEntry:value('lastEntry'),closing:value('closing'),storage:value('storage'),pickup:num('pickup'),onward:num('onward'),source:value('source')});
@@ -202,7 +231,7 @@ $('candidateForm').onsubmit=e=>{
 $('remember').onchange=save;
 for(const id of fields)$(id).addEventListener('change',()=>{renderChecks();renderResults();save()});
 $('clear').onclick=()=>{try{localStorage.removeItem(key)}catch(e){}$('remember').checked=false;$('locationStatus').textContent='저장된 계획을 지웠어요.'};
-try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved&&saved.data){for(const id of fields)if(typeof saved.data[id]==='string')$(id).value=saved.data[id];candidates=Array.isArray(saved.candidates)?saved.candidates:[];$('remember').checked=true}}catch(e){}
+try{const saved=JSON.parse(localStorage.getItem(key)||'null');if(saved&&saved.data){for(const id of fields)if(id!=='origin'&&typeof saved.data[id]==='string')$(id).value=saved.data[id];candidates=Array.isArray(saved.candidates)?saved.candidates:[];$('remember').checked=true}}catch(e){}
 renderChecks();renderResults();
 // Optional deep link from a route conversation. No data is sent automatically.
 const initialQuestion=new URLSearchParams(location.search).get('q');
@@ -210,3 +239,4 @@ if(initialQuestion&&!$('remember').checked){$('question').value=initialQuestion.
 </script>
 </body>
 </html>
+
