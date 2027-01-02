@@ -13,3 +13,15 @@ get('budget').value='10000';get('deadline').value='2027-01-02T19:00';
 const result=run("assess({arrival:'2027-01-02T18:00',lastEntry:'2027-01-02T17:00',closing:'2027-01-02T18:30',stay:45,cost:12000,storage:'unknown',pickup:15,onward:30,minutes:20,source:'test'})");
 for(const issue of ['입장 마감 이후','체류 중 퇴장 마감','예산 초과','보관 미확인','최종 도착 지각 예상'])assert.ok(result.issues.includes(issue),issue);
 console.log('Travel syntax, route parsing, luggage links, deadline and budget checks passed');
+
+
+get('origin').value='앤서라운지';
+run("parseQuestion('지금 난 산텀역이야, 센텀역')");
+assert.equal(get('origin').value,'센텀역');
+run("parseQuestion('지금 현재 위치에서 짐 보관할 곳')");
+assert.equal(get('origin').value,'');
+run('nearStorage()');
+assert.ok(get('storageLinks').children[0].href.includes('near+me'));
+run("parseQuestion('지금 부산역에서 짐 맡길 곳')");
+assert.equal(get('origin').value,'부산역');
+console.log('Current location and stale origin regression checks passed');
